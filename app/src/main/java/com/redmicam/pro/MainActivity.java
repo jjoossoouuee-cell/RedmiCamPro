@@ -48,13 +48,22 @@ public class MainActivity extends Activity {
   LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);bottom.addView(controls);
   flip=new Button(this);flip.setText("↻");flip.setTextSize(23);flip.setTextColor(Color.WHITE);flip.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff292b30));controls.addView(flip,new LinearLayout.LayoutParams(0,76,1));flip.setOnClickListener(v->{if(!recording){front=!front;close();open();}});
   record=new Button(this);record.setText("●");record.setTextSize(32);record.setTextColor(0xfffa4458);record.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));controls.addView(record,new LinearLayout.LayoutParams(0,76,1));record.setOnClickListener(v->{if(recording)stop();else start();});
-  eisButton=new Button(this);eisButton.setText("AJUSTES");eisButton.setTextSize(11);eisButton.setTextColor(Color.WHITE);eisButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff292b30));controls.addView(eisButton,new LinearLayout.LayoutParams(0,76,1));
-  eisButton.setOnClickListener(v->new android.app.AlertDialog.Builder(this).setTitle("Qualidade de gravação")
-    .setSingleChoiceItems(new String[]{"Alta qualidade · 20 Mbps","Equilibrada · 12 Mbps","Econômica · 8 Mbps"},highQuality?0:1,(d,which)->{bitrate=which==0?20000000:which==1?12000000:8000000;highQuality=which==0;qualityLabel.setText("FHD · 30 · "+(bitrate/1000000)+"M");d.dismiss();})
-    .setNegativeButton("Fechar",null).show());
+  eisButton=new Button(this);eisButton.setText("ESTABILIZAR");eisButton.setTextSize(11);eisButton.setTextColor(Color.WHITE);eisButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff292b30));controls.addView(eisButton,new LinearLayout.LayoutParams(0,76,1));
+  eisButton.setOnClickListener(v->{
+   String[] choices={"Estabilização automática (EIS)","Desativar estabilização","Qualidade alta · 20 Mbps","Qualidade média · 12 Mbps","Qualidade leve · 8 Mbps"};
+   new android.app.AlertDialog.Builder(this).setTitle("Vídeo e estabilização")
+    .setItems(choices,(dialog,which)->{
+     if(which<=1){
+      if(which==0&&!eisAvailable){message("EIS não disponível nesta câmera. Não é possível ativá-lo por software.");return;}
+      eisOn=which==0;repeat();updateEisLabel();
+      message(eisOn?"Estabilização eletrônica ativada":"Estabilização desativada");
+     }else{bitrate=which==2?20000000:which==3?12000000:8000000;qualityLabel.setText("FHD · 30 · "+bitrate/1000000+"M");message("Qualidade configurada para "+bitrate/1000000+" Mbps");}
+    }).show();
+  });
   setContentView(screen);manager=(CameraManager)getSystemService(CAMERA_SERVICE);
   preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){permissions();}public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){}public boolean onSurfaceTextureDestroyed(SurfaceTexture t){close();return true;}public void onSurfaceTextureUpdated(SurfaceTexture t){}});
  }
+ void updateEisLabel(){runOnUiThread(()->{eisButton.setText(eisAvailable?(eisOn?"EIS ON":"EIS OFF"):"SEM EIS");eisButton.setAlpha(eisAvailable?1f:0.65f);});}
  void permissions(){if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO},1);}else open();}
  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==1){if(g.length==2&&g[0]==0&&g[1]==0)open();else message("Permissões necessárias");}}
  void open(){try{
@@ -70,7 +79,7 @@ public class MainActivity extends Activity {
   size=null;if(sizes!=null){for(Size s:sizes)if(s.getWidth()==1920&&s.getHeight()==1080)size=s;
    if(size==null)for(Size s:sizes)if(s.getWidth()<=1920&&s.getHeight()<=1080&&(size==null||s.getWidth()*s.getHeight()>size.getWidth()*size.getHeight()))size=s;}
   if(size==null){message("Sem resolução suportada");return;}
-  message(size+" · EIS "+(eisAvailable?"disponível":"não suportado"));
+  message(size+" · EIS "+(eisAvailable?"disponível":"não suportado"));updateEisLabel();
   runOnUiThread(()->{zoomPresets.removeAllViews();for(final float value:new float[]{1f,2f,3f}){if(value>maxZoom+0.01f)continue;Button zbutton=new Button(this);zbutton.setText((int)value+"×");zbutton.setTextColor(Color.WHITE);zbutton.setTextSize(13);zbutton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff303136));zoomPresets.addView(zbutton,new LinearLayout.LayoutParams(0,52,1));zbutton.setOnClickListener(v->{zoom=value;zoomBar.setProgress(maxZoom<=1?0:Math.round((zoom-1)/(maxZoom-1)*100));repeat();});}});
   if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)
    manager.openCamera(cameraId,new CameraDevice.StateCallback(){public void onOpened(CameraDevice d){camera=d;configure(false);}public void onDisconnected(CameraDevice d){d.close();camera=null;}public void onError(CameraDevice d,int e){d.close();camera=null;message("Erro de câmera "+e);}},null);
