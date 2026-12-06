@@ -60,12 +60,13 @@ public class MainActivity extends Activity {
      }else{bitrate=which==2?20000000:which==3?12000000:8000000;qualityLabel.setText("FHD · 30 · "+bitrate/1000000+"M");message("Qualidade configurada para "+bitrate/1000000+" Mbps");}
     }).show();
   });
+  TextView buildMark=new TextView(this);buildMark.setText("REDMICAM PRO · INTERFACE V3");buildMark.setTextSize(10);buildMark.setTextColor(0xff7de0cb);buildMark.setGravity(Gravity.CENTER);bottom.addView(buildMark);
   setContentView(screen);manager=(CameraManager)getSystemService(CAMERA_SERVICE);
   preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){permissions();}public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){}public boolean onSurfaceTextureDestroyed(SurfaceTexture t){close();return true;}public void onSurfaceTextureUpdated(SurfaceTexture t){}});
  }
  void showSettings(){
   String eisState=eisAvailable?(eisOn?"Ligado":"Desligado"):"Indisponível";
-  String[] options={"Qualidade de vídeo: "+bitrate/1000000+" Mbps","Estabilização EIS: "+eisState,"Resolução: "+size.getWidth()+"×"+size.getHeight(),"Zoom máximo: "+String.format(java.util.Locale.US,"%.1f×",maxZoom),"Informações de gravação"};
+  String[] options={"QUALIDADE  · "+bitrate/1000000+" Mbps","ESTABILIZAÇÃO  · "+eisState,"RESOLUÇÃO  · "+size.getWidth()+"×"+size.getHeight(),"ZOOM  · até "+String.format(java.util.Locale.US,"%.1f×",maxZoom),"SALVAMENTO E FORMATO"};
   new android.app.AlertDialog.Builder(this).setTitle("Configurações · RedmiCam Pro")
    .setItems(options,(d,which)->{
     if(which==0)new android.app.AlertDialog.Builder(this).setTitle("Qualidade de vídeo").setSingleChoiceItems(new String[]{"20 Mbps · alta","12 Mbps · equilibrada","8 Mbps · econômica"},bitrate==20000000?0:bitrate==12000000?1:2,(dialog,n)->{bitrate=n==0?20000000:n==1?12000000:8000000;qualityLabel.setText("FHD · 30 · "+bitrate/1000000+"M");dialog.dismiss();}).setNegativeButton("Cancelar",null).show();
@@ -92,7 +93,7 @@ public class MainActivity extends Activity {
    if(size==null)for(Size s:sizes)if(s.getWidth()<=1920&&s.getHeight()<=1080&&(size==null||s.getWidth()*s.getHeight()>size.getWidth()*size.getHeight()))size=s;}
   if(size==null){message("Sem resolução suportada");return;}
   message(size+" · EIS "+(eisAvailable?"disponível":"não suportado"));updateEisLabel();
-  runOnUiThread(()->{zoomPresets.removeAllViews();for(final float value:new float[]{1f,2f,3f}){Button zbutton=new Button(this);zbutton.setText((int)value+"×");zbutton.setTextColor(value==1f?Color.BLACK:Color.WHITE);zbutton.setTextSize(16);zbutton.setAllCaps(false);zbutton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(value==1f?0xffffd34f:0xff303136));zoomPresets.addView(zbutton,new LinearLayout.LayoutParams(0,54,1));zbutton.setEnabled(value<=maxZoom+0.01f);zbutton.setAlpha(value<=maxZoom+0.01f?1f:0.35f);zbutton.setOnClickListener(v->{zoom=value;zoomBar.setProgress(maxZoom<=1?0:Math.round((zoom-1)/(maxZoom-1)*100));repeat();});}});
+  runOnUiThread(()->{zoomPresets.removeAllViews();for(final float value:new float[]{1f,2f,3f}){Button zbutton=new Button(this);zbutton.setText((int)value+"×");zbutton.setTextColor(value==1f?Color.BLACK:Color.WHITE);zbutton.setTextSize(16);zbutton.setAllCaps(false);zbutton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(value==1f?0xffffd34f:0xff303136));zoomPresets.addView(zbutton,new LinearLayout.LayoutParams(0,54,1f));zbutton.setEnabled(value<=maxZoom+0.01f);zbutton.setAlpha(value<=maxZoom+0.01f?1f:0.35f);zbutton.setOnClickListener(v->{zoom=value;zoomBar.setProgress(maxZoom<=1?0:Math.round((zoom-1)/(maxZoom-1)*100));repeat();});}});
   if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)
    manager.openCamera(cameraId,new CameraDevice.StateCallback(){public void onOpened(CameraDevice d){camera=d;configure(false);}public void onDisconnected(CameraDevice d){d.close();camera=null;}public void onError(CameraDevice d,int e){d.close();camera=null;message("Erro de câmera "+e);}},null);
  }catch(Exception e){message("Falha: "+e.getMessage());}}
