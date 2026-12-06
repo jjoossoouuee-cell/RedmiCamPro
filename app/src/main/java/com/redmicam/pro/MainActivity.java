@@ -25,7 +25,7 @@ import java.io.File;
 import java.util.*;
 
 public class MainActivity extends Activity {
- TextureView preview; TextView status; Button record,flip,eisButton; SeekBar zoomBar;
+ TextureView preview; TextView status; Button record,flip,eisButton,settingsButton; SeekBar zoomBar;
  CameraManager manager; CameraDevice camera; CameraCaptureSession session; MediaRecorder recorder;
  Surface previewSurface,recordSurface; String cameraId; File output;
  boolean recording=false,front=false,eisOn=true,eisAvailable=false; float zoom=1,maxZoom=1;
@@ -37,11 +37,11 @@ public class MainActivity extends Activity {
   LinearLayout root=new LinearLayout(this);root.setOrientation(1);screen.addView(root,new android.widget.FrameLayout.LayoutParams(-1,-1));
   LinearLayout header=new LinearLayout(this);header.setPadding(22,22,22,16);header.setGravity(Gravity.CENTER_VERTICAL);
   TextView title=new TextView(this);title.setText("REDMICAM  PRO");title.setTextColor(Color.WHITE);title.setTypeface(null,Typeface.BOLD);title.setTextSize(17);header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-  qualityLabel=new TextView(this);qualityLabel.setText("FHD · 30");qualityLabel.setTextColor(0xff7de0cb);qualityLabel.setTextSize(13);header.addView(qualityLabel);root.addView(header);
+  qualityLabel=new TextView(this);qualityLabel.setText("FHD · 30");qualityLabel.setTextColor(0xff7de0cb);qualityLabel.setTextSize(13);header.addView(qualityLabel);settingsButton=new Button(this);settingsButton.setText("⚙");settingsButton.setTextSize(24);settingsButton.setTextColor(Color.WHITE);settingsButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff24262c));header.addView(settingsButton,new LinearLayout.LayoutParams(74,64));settingsButton.setOnClickListener(v->showSettings());root.addView(header);
   preview=new TextureView(this);root.addView(preview,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout bottom=new LinearLayout(this);bottom.setPadding(18,12,18,24);bottom.setOrientation(1);bottom.setBackgroundColor(0xff101114);root.addView(bottom);
   status=new TextView(this);status.setTextColor(0xffa5aab0);status.setTextSize(12);status.setText("Preparando câmera");status.setGravity(Gravity.CENTER);bottom.addView(status);
-  zoomPresets=new LinearLayout(this);zoomPresets.setGravity(Gravity.CENTER);bottom.addView(zoomPresets);
+  zoomPresets=new LinearLayout(this);zoomPresets.setGravity(Gravity.CENTER);zoomPresets.setOrientation(LinearLayout.HORIZONTAL);bottom.addView(zoomPresets,new LinearLayout.LayoutParams(-1,60));
   zoomLabel=new TextView(this);zoomLabel.setText("1.0×");zoomLabel.setTextColor(Color.WHITE);zoomLabel.setTextSize(14);zoomLabel.setGravity(Gravity.CENTER);bottom.addView(zoomLabel);
   zoomBar=new SeekBar(this);zoomBar.setMax(100);bottom.addView(zoomBar);
   zoomBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int p,boolean u){zoom=1+(maxZoom-1)*p/100f;zoomLabel.setText(String.format(java.util.Locale.US,"%.1f×",zoom));if(u)repeat();}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
@@ -63,6 +63,18 @@ public class MainActivity extends Activity {
   setContentView(screen);manager=(CameraManager)getSystemService(CAMERA_SERVICE);
   preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){permissions();}public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){}public boolean onSurfaceTextureDestroyed(SurfaceTexture t){close();return true;}public void onSurfaceTextureUpdated(SurfaceTexture t){}});
  }
+ void showSettings(){
+  String eisState=eisAvailable?(eisOn?"Ligado":"Desligado"):"Indisponível";
+  String[] options={"Qualidade de vídeo: "+bitrate/1000000+" Mbps","Estabilização EIS: "+eisState,"Resolução: "+size.getWidth()+"×"+size.getHeight(),"Zoom máximo: "+String.format(java.util.Locale.US,"%.1f×",maxZoom),"Informações de gravação"};
+  new android.app.AlertDialog.Builder(this).setTitle("Configurações · RedmiCam Pro")
+   .setItems(options,(d,which)->{
+    if(which==0)new android.app.AlertDialog.Builder(this).setTitle("Qualidade de vídeo").setSingleChoiceItems(new String[]{"20 Mbps · alta","12 Mbps · equilibrada","8 Mbps · econômica"},bitrate==20000000?0:bitrate==12000000?1:2,(dialog,n)->{bitrate=n==0?20000000:n==1?12000000:8000000;qualityLabel.setText("FHD · 30 · "+bitrate/1000000+"M");dialog.dismiss();}).setNegativeButton("Cancelar",null).show();
+    else if(which==1){if(!eisAvailable){message("EIS indisponível no Redmi 15C para esta câmera");return;}eisOn=!eisOn;repeat();updateEisLabel();message(eisOn?"EIS ativado":"EIS desativado");}
+    else if(which==2)message("Resolução atual: "+size.getWidth()+"×"+size.getHeight()+" (selecionada por compatibilidade)");
+    else if(which==3)message("Zoom digital máximo: "+maxZoom+"×");
+    else new android.app.AlertDialog.Builder(this).setMessage("Vídeos em MP4/H.264, 30 FPS, salvos na Galeria em Movies/RedmiCamPro. EIS depende do suporte Camera2 do aparelho.").setPositiveButton("OK",null).show();
+   }).setNegativeButton("Fechar",null).show();
+ }
  void updateEisLabel(){runOnUiThread(()->{eisButton.setText(eisAvailable?(eisOn?"EIS ON":"EIS OFF"):"SEM EIS");eisButton.setAlpha(eisAvailable?1f:0.65f);});}
  void permissions(){if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO},1);}else open();}
  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==1){if(g.length==2&&g[0]==0&&g[1]==0)open();else message("Permissões necessárias");}}
@@ -80,7 +92,7 @@ public class MainActivity extends Activity {
    if(size==null)for(Size s:sizes)if(s.getWidth()<=1920&&s.getHeight()<=1080&&(size==null||s.getWidth()*s.getHeight()>size.getWidth()*size.getHeight()))size=s;}
   if(size==null){message("Sem resolução suportada");return;}
   message(size+" · EIS "+(eisAvailable?"disponível":"não suportado"));updateEisLabel();
-  runOnUiThread(()->{zoomPresets.removeAllViews();for(final float value:new float[]{1f,2f,3f}){if(value>maxZoom+0.01f)continue;Button zbutton=new Button(this);zbutton.setText((int)value+"×");zbutton.setTextColor(Color.WHITE);zbutton.setTextSize(13);zbutton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff303136));zoomPresets.addView(zbutton,new LinearLayout.LayoutParams(0,52,1));zbutton.setOnClickListener(v->{zoom=value;zoomBar.setProgress(maxZoom<=1?0:Math.round((zoom-1)/(maxZoom-1)*100));repeat();});}});
+  runOnUiThread(()->{zoomPresets.removeAllViews();for(final float value:new float[]{1f,2f,3f}){Button zbutton=new Button(this);zbutton.setText((int)value+"×");zbutton.setTextColor(value==1f?Color.BLACK:Color.WHITE);zbutton.setTextSize(16);zbutton.setAllCaps(false);zbutton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(value==1f?0xffffd34f:0xff303136));zoomPresets.addView(zbutton,new LinearLayout.LayoutParams(0,54,1));zbutton.setEnabled(value<=maxZoom+0.01f);zbutton.setAlpha(value<=maxZoom+0.01f?1f:0.35f);zbutton.setOnClickListener(v->{zoom=value;zoomBar.setProgress(maxZoom<=1?0:Math.round((zoom-1)/(maxZoom-1)*100));repeat();});}});
   if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)
    manager.openCamera(cameraId,new CameraDevice.StateCallback(){public void onOpened(CameraDevice d){camera=d;configure(false);}public void onDisconnected(CameraDevice d){d.close();camera=null;}public void onError(CameraDevice d,int e){d.close();camera=null;message("Erro de câmera "+e);}},null);
  }catch(Exception e){message("Falha: "+e.getMessage());}}
