@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
  class Bridge {
   @JavascriptInterface public void scan(){runOnUiThread(()->openCamera());}
   @JavascriptInterface public void pick(){runOnUiThread(()->{try{Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");startActivityForResult(i,PICK);}catch(Exception e){status("Erro ao abrir galeria: "+e.getMessage());}});}
+  @JavascriptInterface public void googleMap(String json){runOnUiThread(()->{try{Intent i=new Intent(MainActivity.this,GoogleMapActivity.class);i.putExtra("mapData",json);startActivity(i);}catch(Exception e){status("Google Maps indisponível: "+e.getMessage());}});}
   @JavascriptInterface public void gps(){runOnUiThread(()->requestGps());}
   @JavascriptInterface public void navigate(String address){runOnUiThread(()->{
    try{Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse("google.navigation:q="+Uri.encode(address)));i.setPackage("com.google.android.apps.maps");if(i.resolveActivity(getPackageManager())==null)i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/maps/dir/?api=1&destination="+Uri.encode(address)));startActivity(i);}
