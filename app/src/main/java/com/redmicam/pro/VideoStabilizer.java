@@ -97,7 +97,7 @@ public final class VideoStabilizer {
  }
  private static final class MotionTracker {
   final int mode;final float gain;int[] previous;int width,height;float cameraX=0,cameraY=0,smoothX=0,smoothY=0;float vx=0,vy=0;
-  MotionTracker(int mode,int strength){this.mode=mode;gain=Math.max(0.15f,Math.min(1f,strength/100f));}
+  MotionTracker(int mode,int strength){this.mode=mode;gain=Math.max(0.10f,Math.min(1f,strength/100f));}
   Bitmap render(Bitmap input,float zoom){
    int w=input.getWidth(),h=input.getHeight();int sw=80,sh=Math.max(24,80*h/w);
    Bitmap small=Bitmap.createScaledBitmap(input,sw,sh,true);
@@ -128,25 +128,22 @@ public final class VideoStabilizer {
      if(err<best){second=best;best=err;bestX=dx;bestY=dy;}else if(err<second)second=err;
     }
     // Ignore ambiguous matches and cuts; reject very large or abrupt motion.
-    if(best<170&&second-best>=1){
+    if(best<430&&second-best>=2){
      float dx=-bestX*w/(float)sw,dy=-bestY*h/(float)sh;
      cameraX+=dx;cameraY+=dy;
     }
    }
    previous=now;width=sw;height=sh;
-   // More zoom means a longer virtual-camera response; keep a bounded crop to avoid snapping.
-   float adaptive=Math.min(1f,gain+Math.min(0.45f,Math.max(0f,zoom-1f)*0.15f));
-   float crop=0.085f+adaptive*0.045f;
+   // Virtual gimbal: a slow target trajectory, stronger at higher zoom.
+   // The bounded crop avoids black edges; the original recording is untouched.
+   float adaptive=Math.min(1f,gain+Math.min(0.35f,Math.max(0f,zoom-1f)*0.12f));
+   float crop=0.10f+adaptive*0.095f;
    float maxX=w*crop,maxY=h*crop;
-   float errX=cameraX-smoothX,errY=cameraY-smoothY;
-   float inertia=0.80f+adaptive*0.12f;
-   float response=0.045f-adaptive*0.025f;
-   vx=vx*inertia+errX*response;vy=vy*inertia+errY*response;
-   float capX=Math.max(0.6f,w*0.018f),capY=Math.max(0.6f,h*0.018f);
-   vx=Math.max(-capX,Math.min(capX,vx));vy=Math.max(-capY,Math.min(capY,vy));
-   smoothX+=vx;smoothY+=vy;
-   float shiftX=Math.max(-maxX,Math.min(maxX,(smoothX-cameraX)*adaptive));
-   float shiftY=Math.max(-maxY,Math.min(maxY,(smoothY-cameraY)*adaptive));
+   float follow=0.24f-adaptive*0.195f;
+   smoothX+=(cameraX-smoothX)*follow;
+   smoothY+=(cameraY-smoothY)*follow;
+   float shiftX=Math.max(-maxX,Math.min(maxX,smoothX-cameraX));
+   float shiftY=Math.max(-maxY,Math.min(maxY,smoothY-cameraY));
    Bitmap result=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
    android.graphics.Canvas canvas=new android.graphics.Canvas(result);
    android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
