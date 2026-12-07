@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
  CameraManager manager; CameraDevice camera; CameraCaptureSession session; MediaRecorder recorder;
  Surface previewSurface,recordSurface; String cameraId; File output;
  boolean recording=false,front=false,eisOn=true,eisAvailable=false; float zoom=1,maxZoom=1;
- Size size=new Size(1920,1080); int orientation=90; TextView zoomLabel,qualityLabel; LinearLayout zoomPresets; int bitrate=12000000; boolean highQuality=true; boolean initializing=false;
+ Size size=new Size(1920,1080); int orientation=90; TextView zoomLabel,qualityLabel; LinearLayout zoomPresets; int bitrate=12000000; int exposure=0, effect=0; boolean beauty=false; boolean highQuality=true; boolean initializing=false;
  void message(String s){runOnUiThread(()->status.setText(s));}
  @Override public void onCreate(Bundle b){super.onCreate(b);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -60,22 +60,27 @@ public class MainActivity extends Activity {
      }else{bitrate=which==2?20000000:which==3?12000000:8000000;qualityLabel.setText("FHD · 30 · "+bitrate/1000000+"M");message("Qualidade configurada para "+bitrate/1000000+" Mbps");}
     }).show();
   });
-  TextView buildMark=new TextView(this);buildMark.setText("REDMICAM PRO · INTERFACE V3");buildMark.setTextSize(10);buildMark.setTextColor(0xff7de0cb);buildMark.setGravity(Gravity.CENTER);bottom.addView(buildMark);
+  TextView buildMark=new TextView(this);buildMark.setText("REDMICAM PRO · INTERFACE V4");buildMark.setTextSize(10);buildMark.setTextColor(0xff7de0cb);buildMark.setGravity(Gravity.CENTER);bottom.addView(buildMark);
   setContentView(screen);manager=(CameraManager)getSystemService(CAMERA_SERVICE);
   preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){permissions();}public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){}public boolean onSurfaceTextureDestroyed(SurfaceTexture t){close();return true;}public void onSurfaceTextureUpdated(SurfaceTexture t){}});
  }
  void showSettings(){
   String eisState=eisAvailable?(eisOn?"Ligado":"Desligado"):"Indisponível";
-  String[] options={"QUALIDADE  · "+bitrate/1000000+" Mbps","ESTABILIZAÇÃO  · "+eisState,"RESOLUÇÃO  · "+size.getWidth()+"×"+size.getHeight(),"ZOOM  · até "+String.format(java.util.Locale.US,"%.1f×",maxZoom),"SALVAMENTO E FORMATO"};
+  String[] options={"QUALIDADE  · "+bitrate/1000000+" Mbps","ESTABILIZAÇÃO  · "+eisState,"RESOLUÇÃO  · "+size.getWidth()+"×"+size.getHeight(),"EXPOSIÇÃO  · "+exposure,"COR  · "+(effect==0?"Natural":effect==1?"Mono":"Sépia"),"SUAVIZAÇÃO  · "+(beauty?"Ligada":"Desligada"),"ZOOM  · até "+String.format(java.util.Locale.US,"%.1f×",maxZoom),"SALVAMENTO E FORMATO"};
   new android.app.AlertDialog.Builder(this).setTitle("Configurações · RedmiCam Pro")
    .setItems(options,(d,which)->{
     if(which==0)new android.app.AlertDialog.Builder(this).setTitle("Qualidade de vídeo").setSingleChoiceItems(new String[]{"20 Mbps · alta","12 Mbps · equilibrada","8 Mbps · econômica"},bitrate==20000000?0:bitrate==12000000?1:2,(dialog,n)->{bitrate=n==0?20000000:n==1?12000000:8000000;qualityLabel.setText("FHD · 30 · "+bitrate/1000000+"M");dialog.dismiss();}).setNegativeButton("Cancelar",null).show();
     else if(which==1){if(!eisAvailable){message("EIS indisponível no Redmi 15C para esta câmera");return;}eisOn=!eisOn;repeat();updateEisLabel();message(eisOn?"EIS ativado":"EIS desativado");}
     else if(which==2)message("Resolução atual: "+size.getWidth()+"×"+size.getHeight()+" (selecionada por compatibilidade)");
-    else if(which==3)message("Zoom digital máximo: "+maxZoom+"×");
+    else if(which==3)showExposure();
+    else if(which==4)new android.app.AlertDialog.Builder(this).setTitle("Cor do vídeo").setSingleChoiceItems(new String[]{"Natural","Preto e branco","Sépia"},effect,(dialog,n)->{effect=n;repeat();dialog.dismiss();}).setNegativeButton("Cancelar",null).show();
+    else if(which==5){beauty=!beauty;repeat();message(beauty?"Suavização de ruído ligada (não é filtro facial)":"Suavização desligada");}
+    else if(which==6)message("Zoom digital máximo: "+maxZoom+"×; acima de 2× perde nitidez");
     else new android.app.AlertDialog.Builder(this).setMessage("Vídeos em MP4/H.264, 30 FPS, salvos na Galeria em Movies/RedmiCamPro. EIS depende do suporte Camera2 do aparelho.").setPositiveButton("OK",null).show();
    }).setNegativeButton("Fechar",null).show();
  }
+ android.graphics.drawable.GradientDrawable makeCircle(int color){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(100);return d;}
+ void showExposure(){final int[] values={-3,-2,-1,0,1,2,3};String[] names={"-3","-2","-1","0","+1","+2","+3"};new android.app.AlertDialog.Builder(this).setTitle("Compensação de exposição").setSingleChoiceItems(names,exposure+3,(dialog,n)->{exposure=values[n];repeat();dialog.dismiss();}).setNegativeButton("Cancelar",null).show();}
  void updateEisLabel(){runOnUiThread(()->{eisButton.setText(eisAvailable?(eisOn?"EIS ON":"EIS OFF"):"SEM EIS");eisButton.setAlpha(eisAvailable?1f:0.65f);});}
  void permissions(){if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO},1);}else open();}
  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==1){if(g.length==2&&g[0]==0&&g[1]==0)open();else message("Permissões necessárias");}}
@@ -93,12 +98,13 @@ public class MainActivity extends Activity {
    if(size==null)for(Size s:sizes)if(s.getWidth()<=1920&&s.getHeight()<=1080&&(size==null||s.getWidth()*s.getHeight()>size.getWidth()*size.getHeight()))size=s;}
   if(size==null){message("Sem resolução suportada");return;}
   message(size+" · EIS "+(eisAvailable?"disponível":"não suportado"));updateEisLabel();
-  runOnUiThread(()->{zoomPresets.removeAllViews();for(final float value:new float[]{1f,2f,3f}){Button zbutton=new Button(this);zbutton.setText((int)value+"×");zbutton.setTextColor(value==1f?Color.BLACK:Color.WHITE);zbutton.setTextSize(16);zbutton.setAllCaps(false);zbutton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(value==1f?0xffffd34f:0xff303136));zoomPresets.addView(zbutton,new LinearLayout.LayoutParams(0,54,1f));zbutton.setEnabled(value<=maxZoom+0.01f);zbutton.setAlpha(value<=maxZoom+0.01f?1f:0.35f);zbutton.setOnClickListener(v->{zoom=value;zoomBar.setProgress(maxZoom<=1?0:Math.round((zoom-1)/(maxZoom-1)*100));repeat();});}});
+  runOnUiThread(()->{zoomPresets.removeAllViews();for(final float value:new float[]{1f,2f,3f}){Button zbutton=new Button(this);zbutton.setText((int)value+"×");zbutton.setTextColor(value==1f?Color.BLACK:Color.WHITE);zbutton.setTextSize(16);zbutton.setAllCaps(false);zbutton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(value==1f?0xffffd34f:0xff303136));LinearLayout.LayoutParams zp=new LinearLayout.LayoutParams(0,54,1f);zp.setMargins(7,0,7,0);zbutton.setBackground(makeCircle(value==1f?0xffffd34f:0xff303136));zoomPresets.addView(zbutton,zp);zbutton.setEnabled(value<=maxZoom+0.01f);zbutton.setAlpha(value<=maxZoom+0.01f?1f:0.35f);zbutton.setOnClickListener(v->{zoom=value;zoomBar.setProgress(maxZoom<=1?0:Math.round((zoom-1)/(maxZoom-1)*100));repeat();});}});
   if(checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)
    manager.openCamera(cameraId,new CameraDevice.StateCallback(){public void onOpened(CameraDevice d){camera=d;configure(false);}public void onDisconnected(CameraDevice d){d.close();camera=null;}public void onError(CameraDevice d,int e){d.close();camera=null;message("Erro de câmera "+e);}},null);
  }catch(Exception e){message("Falha: "+e.getMessage());}}
  void close(){try{if(session!=null){session.close();session=null;}if(camera!=null){camera.close();camera=null;}if(previewSurface!=null){previewSurface.release();previewSurface=null;}}catch(Exception ignored){}}
  void apply(CaptureRequest.Builder b){b.set(CaptureRequest.CONTROL_AF_MODE,CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO);
+  try{CameraCharacteristics ch=manager.getCameraCharacteristics(cameraId);android.util.Range<Integer> range=ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE);if(range!=null)b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION,Math.max(range.getLower(),Math.min(range.getUpper(),exposure)));int[] effects=ch.get(CameraCharacteristics.CONTROL_AVAILABLE_EFFECTS);int desired=effect==1?CaptureRequest.CONTROL_EFFECT_MODE_MONO:effect==2?CaptureRequest.CONTROL_EFFECT_MODE_SEPIA:CaptureRequest.CONTROL_EFFECT_MODE_OFF;if(effects!=null)for(int e:effects)if(e==desired)b.set(CaptureRequest.CONTROL_EFFECT_MODE,desired);if(beauty){int[] nr=ch.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES);if(nr!=null)for(int n:nr)if(n==CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)b.set(CaptureRequest.NOISE_REDUCTION_MODE,n);}}catch(Exception ignored){}
   if(eisAvailable)b.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,eisOn?CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON:CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF);
   try{android.graphics.Rect a=manager.getCameraCharacteristics(cameraId).get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
    if(a!=null&&zoom>1){int w=(int)(a.width()/zoom),h=(int)(a.height()/zoom);b.set(CaptureRequest.SCALER_CROP_REGION,new android.graphics.Rect(a.centerX()-w/2,a.centerY()-h/2,a.centerX()+w/2,a.centerY()+h/2));}}catch(Exception ignored){}
