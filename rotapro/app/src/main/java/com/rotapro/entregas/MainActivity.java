@@ -1,4 +1,5 @@
 package com.rotapro.entregas;
+import androidx.webkit.WebViewAssetLoader;
 import android.app.*;
 import android.os.*;
 import android.Manifest;
@@ -32,13 +33,15 @@ public class MainActivity extends Activity {
   WebSettings w=web.getSettings();w.setJavaScriptEnabled(true);w.setDomStorageEnabled(true);w.setAllowFileAccess(true);
   web.addJavascriptInterface(new Bridge(),"Native");
   web.setWebChromeClient(new WebChromeClient());
+  final WebViewAssetLoader assetLoader=new WebViewAssetLoader.Builder().addPathHandler("/assets/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
   web.setWebViewClient(new WebViewClient(){
+   @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){return assetLoader.shouldInterceptRequest(request.getUrl());}
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){
-    Uri uri=request.getUrl();if(!"file".equals(uri.getScheme())){try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(Exception e){status("Não foi possível abrir navegação");}return true;}return false;
+    Uri uri=request.getUrl();if(!"appassets.androidplatform.net".equals(uri.getHost())){try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(Exception e){status("Não foi possível abrir navegação");}return true;}return false;
    }
   });
   locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
-  web.loadUrl("file:///android_asset/index.html");
+  web.loadUrl("https://appassets.androidplatform.net/assets/index.html");
  }
  class Bridge {
   @JavascriptInterface public void scan(){runOnUiThread(()->openCamera());}
