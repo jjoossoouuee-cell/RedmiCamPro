@@ -64,12 +64,12 @@ public class MainActivity extends Activity {
   eisButton=new Button(this);eisButton.setText("ESTAB");eisButton.setTextSize(11);eisButton.setAllCaps(false);eisButton.setGravity(Gravity.CENTER);eisButton.setMinHeight(0);eisButton.setPadding(0,0,0,0);eisButton.setTextColor(Color.WHITE);eisButton.setBackground(makeCircle(0xff303641));controls.addView(eisButton,new LinearLayout.LayoutParams(0,76,1));
   eisButton.setOnClickListener(v->showStabilization());
   recordTimer=new TextView(this);recordTimer.setText("● 00:00  ·  PRONTO");recordTimer.setTextColor(0xffe8edf3);recordTimer.setGravity(Gravity.CENTER);recordTimer.setTextSize(15);recordTimer.setPadding(0,9,0,5);bottom.addView(recordTimer);
-  TextView buildMark=new TextView(this);buildMark.setText("REDMICAM PRO · V1.6");buildMark.setTextSize(10);buildMark.setTextColor(0xff7de0cb);buildMark.setGravity(Gravity.CENTER);bottom.addView(buildMark);
+  TextView buildMark=new TextView(this);buildMark.setText("REDMICAM PRO · V1.7");buildMark.setTextSize(10);buildMark.setTextColor(0xff7de0cb);buildMark.setGravity(Gravity.CENTER);bottom.addView(buildMark);
   setContentView(screen);manager=(CameraManager)getSystemService(CAMERA_SERVICE);uiHandler.postDelayed(thermalCheck,5000);
   preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){permissions();}public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){}public boolean onSurfaceTextureDestroyed(SurfaceTexture t){close();return true;}public void onSurfaceTextureUpdated(SurfaceTexture t){}});
  }
  void addShortcut(LinearLayout parent,String label,Runnable action){TextView b=new TextView(this);b.setText(label);b.setTextSize(11);b.setTypeface(null,Typeface.BOLD);b.setGravity(Gravity.CENTER);b.setTextColor(Color.WHITE);b.setBackground(makeCircle(0xff303641));b.setPadding(2,2,2,2);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,52,1);p.setMargins(3,3,3,3);parent.addView(b,p);b.setOnClickListener(v->action.run());}
- void updateQualityLabel(){qualityLabel.setText("FHD · "+fps+" · "+bitrate/1000000+"M");}
+ void updateQualityLabel(){qualityLabel.setText(size.getWidth()+"p · "+fps+"fps · "+bitrate/1000000+"M");}
  void openGallery(){try{android.content.Intent i=new android.content.Intent(android.content.Intent.ACTION_VIEW,MediaStore.Video.Media.EXTERNAL_CONTENT_URI);i.setType("video/*");startActivity(i);}catch(Exception e){try{android.content.Intent i=new android.content.Intent(android.content.Intent.ACTION_VIEW);i.setDataAndType(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,"video/*");startActivity(i);}catch(Exception ex){message("Nenhum app de galeria disponível");}}}
  void showFps(){new android.app.AlertDialog.Builder(this).setTitle("Quadros por segundo").setSingleChoiceItems(new String[]{"30 FPS · padrão","60 FPS · "+(fps60Available?"disponível":"indisponível")},fps==60?1:0,(d,n)->{if(recording){message("Pare a gravação para alterar FPS");d.dismiss();return;}if(n==1&&!fps60Available){message("60 FPS não suportado para esta câmera em "+size);d.dismiss();return;}fps=n==1?60:30;updateQualityLabel();d.dismiss();}).setNegativeButton("Fechar",null).show();}
  void showQuality(){new android.app.AlertDialog.Builder(this).setTitle("Qualidade da gravação").setSingleChoiceItems(new String[]{"Alta · 20 Mbps","Equilibrada · 12 Mbps","Leve · 8 Mbps"},bitrate==20000000?0:bitrate==12000000?1:2,(d,n)->{bitrate=n==0?20000000:n==1?12000000:8000000;updateQualityLabel();d.dismiss();}).setNegativeButton("Fechar",null).show();}
@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
   if(cameraId==null){message("Câmera indisponível");return;}
   CameraCharacteristics c=manager.getCameraCharacteristics(cameraId);activeCharacteristics=c;torchOn=false;Boolean flash=c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);flashAvailable=flash!=null&&flash;updateTorchButton();
   Integer o=c.get(CameraCharacteristics.SENSOR_ORIENTATION);orientation=o==null?90:o;
-  Float z=c.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);maxZoom=z==null?1:z;
+  Float z=c.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);maxZoom=z==null?1:Math.min(10f,z);zoom=Math.max(1f,Math.min(zoom,maxZoom));
   int[] modes=c.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES);eisAvailable=false;
   if(modes!=null)for(int m:modes)if(m==CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON)eisAvailable=true;
   int[] oisModes=c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION);oisAvailable=false;
@@ -207,7 +207,7 @@ public class MainActivity extends Activity {
     byte[] buffer=new byte[65536];int n;while((n=input.read(buffer))!=-1)output.write(buffer,0,n);
    }
    values.clear();values.put(MediaStore.Video.Media.IS_PENDING,0);resolver.update(uri,values,null,null);
-   message("Vídeo salvo na Galeria · RedmiCamPro");
+   file.delete();message("Vídeo salvo na Galeria · RedmiCamPro");
   }catch(Exception e){message("Vídeo salvo no app; erro na galeria: "+e.getMessage());}
  }
  @Override protected void onPause(){super.onPause();uiHandler.removeCallbacks(thermalCheck);if(recording)stop();close();}
