@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
  CameraManager manager; CameraDevice camera; CameraCaptureSession session; MediaRecorder recorder;
  Surface previewSurface,recordSurface; String cameraId; File output;
  boolean recording=false,front=false,eisOn=true,eisAvailable=false,oisAvailable=false; int stabilizationMode=0; float zoom=1,maxZoom=1;
- Size size=new Size(1920,1080); int orientation=90; TextView zoomLabel,qualityLabel; LinearLayout zoomPresets; int bitrate=12000000; int exposure=0, effect=0; boolean beauty=false; boolean highQuality=true; boolean initializing=false;
+ Size size=new Size(1920,1080); int orientation=90; TextView zoomLabel,qualityLabel,recordTimer; long recordingStarted=0; android.os.Handler uiHandler=new android.os.Handler(android.os.Looper.getMainLooper()); LinearLayout zoomPresets; int bitrate=12000000; int exposure=0, effect=0; boolean beauty=false; boolean highQuality=true; boolean initializing=false;
  void message(String s){runOnUiThread(()->status.setText(s));}
  @Override public void onCreate(Bundle b){super.onCreate(b);
   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -40,20 +40,28 @@ public class MainActivity extends Activity {
   qualityLabel=new TextView(this);qualityLabel.setText("FHD · 30");qualityLabel.setTextColor(0xff7de0cb);qualityLabel.setTextSize(13);header.addView(qualityLabel);settingsButton=new Button(this);settingsButton.setText("⚙");settingsButton.setTextSize(24);settingsButton.setTextColor(Color.WHITE);settingsButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff24262c));header.addView(settingsButton,new LinearLayout.LayoutParams(74,64));settingsButton.setOnClickListener(v->showSettings());root.addView(header);
   preview=new TextureView(this);root.addView(preview,new LinearLayout.LayoutParams(-1,0,1));
   LinearLayout bottom=new LinearLayout(this);bottom.setPadding(18,12,18,24);bottom.setOrientation(1);bottom.setBackgroundColor(0xff101114);root.addView(bottom);
-  status=new TextView(this);status.setTextColor(0xffa5aab0);status.setTextSize(12);status.setText("Preparando câmera");status.setGravity(Gravity.CENTER);bottom.addView(status);
+  status=new TextView(this);status.setTextColor(0xffa5aab0);status.setTextSize(12);status.setText("Preparando câmera");status.setGravity(Gravity.CENTER);bottom.addView(status);status.setText("PRONTO PARA FILMAR");
+  LinearLayout shortcuts=new LinearLayout(this);shortcuts.setGravity(Gravity.CENTER);bottom.addView(shortcuts,new LinearLayout.LayoutParams(-1,64));
+  addShortcut(shortcuts,"☼  LUZ",()->showExposure());addShortcut(shortcuts,"◉  COR",()->showColor());addShortcut(shortcuts,"▣  ESTAB.",()->showStabilization());addShortcut(shortcuts,"HD  QUAL.",()->showQuality());
   zoomPresets=new LinearLayout(this);zoomPresets.setGravity(Gravity.CENTER);zoomPresets.setOrientation(LinearLayout.HORIZONTAL);bottom.addView(zoomPresets,new LinearLayout.LayoutParams(-1,60));
   zoomLabel=new TextView(this);zoomLabel.setText("1.0×");zoomLabel.setTextColor(Color.WHITE);zoomLabel.setTextSize(14);zoomLabel.setGravity(Gravity.CENTER);bottom.addView(zoomLabel);
   zoomBar=new SeekBar(this);zoomBar.setMax(100);bottom.addView(zoomBar);
   zoomBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int p,boolean u){zoom=1+(maxZoom-1)*p/100f;zoomLabel.setText(String.format(java.util.Locale.US,"%.1f×",zoom));if(u)repeat();}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});
+  TextView modeTitle=new TextView(this);modeTitle.setText("VÍDEO  •  CÂMERA 2");modeTitle.setTextColor(0xfff1cf60);modeTitle.setTextSize(13);modeTitle.setGravity(Gravity.CENTER);modeTitle.setPadding(0,5,0,5);bottom.addView(modeTitle);
   LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);bottom.addView(controls);
   flip=new Button(this);flip.setText("↻");flip.setTextSize(23);flip.setTextColor(Color.WHITE);flip.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff292b30));controls.addView(flip,new LinearLayout.LayoutParams(0,76,1));flip.setOnClickListener(v->{if(!recording){front=!front;close();open();}});
-  record=new Button(this);record.setText("●");record.setTextSize(32);record.setTextColor(0xfffa4458);record.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));controls.addView(record,new LinearLayout.LayoutParams(0,76,1));record.setOnClickListener(v->{if(recording)stop();else start();});
-  eisButton=new Button(this);eisButton.setText("ESTABILIZAR");eisButton.setTextSize(11);eisButton.setTextColor(Color.WHITE);eisButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff292b30));controls.addView(eisButton,new LinearLayout.LayoutParams(0,76,1));
+  record=new Button(this);record.setText("● REC");record.setAllCaps(false);record.setTextSize(19);record.setTextColor(0xfffa4458);record.setBackground(makeCircle(0xffe33b4d));controls.addView(record,new LinearLayout.LayoutParams(0,76,1));record.setOnClickListener(v->{if(recording)stop();else start();});
+  eisButton=new Button(this);eisButton.setText("ESTAB.");eisButton.setTextSize(11);eisButton.setTextColor(Color.WHITE);eisButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff292b30));controls.addView(eisButton,new LinearLayout.LayoutParams(0,76,1));
   eisButton.setOnClickListener(v->showStabilization());
-  TextView buildMark=new TextView(this);buildMark.setText("REDMICAM PRO · INTERFACE V5");buildMark.setTextSize(10);buildMark.setTextColor(0xff7de0cb);buildMark.setGravity(Gravity.CENTER);bottom.addView(buildMark);
+  recordTimer=new TextView(this);recordTimer.setText("● 00:00  ·  PRONTO");recordTimer.setTextColor(0xffe8edf3);recordTimer.setGravity(Gravity.CENTER);recordTimer.setTextSize(15);recordTimer.setPadding(0,9,0,5);bottom.addView(recordTimer);
+  TextView buildMark=new TextView(this);buildMark.setText("REDMICAM PRO · INTERFACE V6");buildMark.setTextSize(10);buildMark.setTextColor(0xff7de0cb);buildMark.setGravity(Gravity.CENTER);bottom.addView(buildMark);
   setContentView(screen);manager=(CameraManager)getSystemService(CAMERA_SERVICE);
   preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){permissions();}public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){}public boolean onSurfaceTextureDestroyed(SurfaceTexture t){close();return true;}public void onSurfaceTextureUpdated(SurfaceTexture t){}});
  }
+ void addShortcut(LinearLayout parent,String label,Runnable action){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextSize(10);b.setTextColor(Color.WHITE);b.setBackground(makeCircle(0xff292c33));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,52,1);p.setMargins(3,3,3,3);parent.addView(b,p);b.setOnClickListener(v->action.run());}
+ void showQuality(){new android.app.AlertDialog.Builder(this).setTitle("Qualidade da gravação").setSingleChoiceItems(new String[]{"Alta · 20 Mbps","Equilibrada · 12 Mbps","Leve · 8 Mbps"},bitrate==20000000?0:bitrate==12000000?1:2,(d,n)->{bitrate=n==0?20000000:n==1?12000000:8000000;qualityLabel.setText("FHD · 30 · "+bitrate/1000000+"M");d.dismiss();}).setNegativeButton("Fechar",null).show();}
+ void showColor(){new android.app.AlertDialog.Builder(this).setTitle("Cor do vídeo").setSingleChoiceItems(new String[]{"Natural","Preto e branco","Sépia"},effect,(d,n)->{effect=n;repeat();d.dismiss();}).setNegativeButton("Fechar",null).show();}
+ void updateTimer(){if(!recording)return;long sec=(android.os.SystemClock.elapsedRealtime()-recordingStarted)/1000;recordTimer.setText(String.format(java.util.Locale.US,"● GRAVANDO  %02d:%02d",sec/60,sec%60));uiHandler.postDelayed(()->updateTimer(),500);}
  void showSettings(){
   String eisState=stabilizationLabel();
   String[] options={"QUALIDADE  · "+bitrate/1000000+" Mbps","ESTABILIZAÇÃO  · "+eisState,"RESOLUÇÃO  · "+size.getWidth()+"×"+size.getHeight(),"EXPOSIÇÃO  · "+exposure,"COR  · "+(effect==0?"Natural":effect==1?"Mono":"Sépia"),"SUAVIZAÇÃO  · "+(beauty?"Ligada":"Desligada"),"ZOOM  · até "+String.format(java.util.Locale.US,"%.1f×",maxZoom),"SALVAMENTO E FORMATO"};
@@ -121,7 +129,7 @@ public class MainActivity extends Activity {
   ArrayList<Surface> surfaces=new ArrayList<>();surfaces.add(previewSurface);if(video&&recordSurface!=null)surfaces.add(recordSurface);
   camera.createCaptureSession(surfaces,new CameraCaptureSession.StateCallback(){public void onConfigured(CameraCaptureSession s){session=s;try{
    CaptureRequest.Builder b=camera.createCaptureRequest(video?CameraDevice.TEMPLATE_RECORD:CameraDevice.TEMPLATE_PREVIEW);b.addTarget(previewSurface);if(video)b.addTarget(recordSurface);apply(b);s.setRepeatingRequest(b.build(),null,null);
-   if(video){recorder.start();recording=true;runOnUiThread(()->{record.setText("■");flip.setEnabled(false);message("Gravando");});}
+   if(video){recorder.start();recording=true;recordingStarted=android.os.SystemClock.elapsedRealtime();runOnUiThread(()->{record.setText("■ PARAR");record.setBackground(makeCircle(0xffa5162a));flip.setEnabled(false);recordTimer.setTextColor(0xffff5265);updateTimer();message("● GRAVANDO VÍDEO");});}
   }catch(Exception e){message("Falha de gravação: "+e.getMessage());if(video)stop();}}
   public void onConfigureFailed(CameraCaptureSession s){message("Configuração não suportada");if(video)stop();}},null);
  }catch(Exception e){message("Erro: "+e.getMessage());}}
@@ -138,7 +146,7 @@ public class MainActivity extends Activity {
  void releaseRecorder(){try{if(recorder!=null){recorder.reset();recorder.release();}}catch(Exception ignored){}recorder=null;recordSurface=null;}
  void stop(){boolean valid=recording;recording=false;try{if(session!=null){session.stopRepeating();session.abortCaptures();}}catch(Exception ignored){}
   try{if(recorder!=null&&valid)recorder.stop();}catch(Exception e){valid=false;message("Vídeo inválido");}
-  releaseRecorder();if(!valid&&output!=null)output.delete();record.setText("●");flip.setEnabled(true);
+  releaseRecorder();if(!valid&&output!=null)output.delete();record.setText("● REC");record.setBackground(makeCircle(0xffe33b4d));recordTimer.setTextColor(0xffe8edf3);recordTimer.setText("● 00:00  ·  PRONTO");flip.setEnabled(true);
   configure(false);if(valid&&output!=null)saveToGallery(output);
  }
  void saveToGallery(File file){
