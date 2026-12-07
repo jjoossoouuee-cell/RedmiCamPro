@@ -78,11 +78,11 @@ public class MainActivity extends Activity {
   try{
    InputImage image=InputImage.fromFilePath(this,uri);
    recognizer.process(image)
-    .addOnSuccessListener(t->{String raw=t.getText();if(raw.trim().isEmpty())retryEnhanced(uri);else js("window.scanResult("+JSONObject.quote(raw)+")");})
+    .addOnSuccessListener(t->{String raw=t.getText();if(raw.trim().isEmpty()||raw.trim().length<20)retryEnhanced(uri,raw);else js("window.scanResult("+JSONObject.quote(raw)+")");})
     .addOnFailureListener(e->status("Erro no reconhecimento: "+e.getMessage()));
   }catch(Exception e){status("Não consegui processar a foto: "+e.getMessage());}
  }
- void retryEnhanced(Uri uri){
+ void retryEnhanced(Uri uri,String firstPass){
   status("Tentando melhorar contraste da foto...");
   new Thread(()->{
    try{
@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
     int w=enhanced.getWidth(),h=enhanced.getHeight();int[] pixels=new int[w*h];enhanced.getPixels(pixels,0,w,0,0,w,h);
     for(int i=0;i<pixels.length;i++){int c=pixels[i],gray=(int)(0.299*Color.red(c)+0.587*Color.green(c)+0.114*Color.blue(c));gray=Math.max(0,Math.min(255,(gray-128)*2+128));pixels[i]=Color.rgb(gray,gray,gray);}
     enhanced.setPixels(pixels,0,w,0,0,w,h);
-    recognizer.process(InputImage.fromBitmap(enhanced,0)).addOnSuccessListener(t->{String raw=t.getText();if(raw.trim().isEmpty())status("Não consegui ler a comanda. Aproxime a câmera e evite reflexos.");else js("window.scanResult("+JSONObject.quote(raw)+")");}).addOnFailureListener(e->status("Falha na segunda leitura: "+e.getMessage()));
+    recognizer.process(InputImage.fromBitmap(enhanced,0)).addOnSuccessListener(t->{String raw=t.getText();String best=raw.trim().length>firstPass.trim().length?raw:firstPass;if(best.trim().isEmpty())status("Não consegui ler a escrita. Fotografe com luz uniforme, câmera paralela ao papel e letras bem enquadradas.");else js("window.scanResult("+JSONObject.quote(best)+")");}).addOnFailureListener(e->status("Falha na segunda leitura: "+e.getMessage()));
    }catch(Exception e){status("Não foi possível melhorar a imagem: "+e.getMessage());}
   }).start();
  }
