@@ -34,21 +34,31 @@ async function sort(){if(!pos){el('gpsText').textContent='Aguardando GPS...';Nat
 function allMaps(){let a=orders.filter(o=>!o.done);if(!a.length){alert('Adicione pedidos');return}let destination=a[a.length-1].addr;let way=a.slice(0,-1).map(o=>o.addr).join('|');let u='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(destination)+(way?'&waypoints='+encodeURIComponent(way):'');location.href=u}
 window.scanStatus=m=>{el('ocr').textContent=m};window.scanError=window.scanStatus;
 window.scanResult=text=>{
-let lines=text.split(/\n/).map(x=>x.trim()).filter(Boolean);
-let find=re=>{let m=text.match(re);return m?m[1].trim():''};
-let num=find(/(?:pedido|order|n[úu]mero)[^\n#]{0,15}[#:\s-]*([A-Z0-9-]{3,})/i);
-let name=find(/(?:cliente|destinat[aá]rio|nome)\s*[:\-]\s*([^\n]+)/i);
-let locator=find(/(?:localizador|c[oó]digo|pin)\s*[:#\-]\s*([A-Z0-9-]{3,})/i);
-let address=find(/(?:endere[cç]o(?: de entrega)?|entregar em|entrega em|destino)\s*[:\-]\s*([^\n]+)/i);
-let pickup=find(/(?:endere[cç]o(?: de retirada)?|retirada em|coleta em|estabelecimento|restaurante|loja)\s*[:\-]\s*([^\n]+)/i);
-let streetLines=lines.filter(l=>/^(rua|r\.|av\.|avenida|travessa|alameda|rodovia|estrada|pra[cç]a)\s/i.test(l));
-if(!address&&streetLines.length)address=streetLines[streetLines.length-1];
-if(!pickup&&streetLines.length>1)pickup=streetLines[0];
+const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+const find=re=>{let m=text.match(re);return m?m[1].trim().replace(/[|]+$/,''):''};
+const labelLine=(re)=>{let i=lines.findIndex(l=>re.test(l));if(i<0)return '';let inline=lines[i].replace(re,'').replace(/^\s*[:#-]\s*/,'').trim();return inline||lines[i+1]||''};
+const street=/\b(?:rua|r\.|avenida|av\.|travessa|alameda|rodovia|estrada|pra[cç]a|r\.\s*|av\s)\s+[\p{L}\d]/iu;
+const normalizeAddress=x=>String(x||'').replace(/^(?:endere[cç]o|destino|entrega|retirada)\s*[:\-]\s*/i,'').replace(/\s+/g,' ').trim();
+let num=find(/(?:pedido|order|n[úu]mero\s*(?:do\s*pedido)?|#)\s*(?:n[º°o.]*)?\s*[:#-]?\s*([A-Z0-9-]{3,})/i);
+let name=labelLine(/^(?:cliente|destinat[aá]rio|nome\s*(?:do\s*cliente)?)\b/i);
+let locator=find(/(?:localizador|c[oó]digo\s*(?:de\s*entrega)?|pin)\s*[:#-]?\s*([A-Z0-9-]{3,})/i);
+let address=labelLine(/^(?:endere[cç]o\s*(?:de\s*)?entrega|entregar\s*em|entrega\s*em|destino|cliente\s*endereco)\b/i);
+let pickup=labelLine(/^(?:endere[cç]o\s*(?:de\s*)?retirada|retirada\s*em|coleta\s*em|estabelecimento|restaurante|loja)\b/i);
+const streetLines=lines.filter(l=>street.test(l));
+if(!street.test(address)&&streetLines.length)address=streetLines[streetLines.length-1];
+if(!street.test(pickup)&&streetLines.length>1)pickup=streetLines[0];
+address=normalizeAddress(address);pickup=normalizeAddress(pickup);
 if(address&&pickup&&address.toLowerCase()===pickup.toLowerCase())pickup='';
-if(num)el('num').value=num;if(name)el('name').value=name;if(locator)el('locator').value=locator;if(address)el('addr').value=address;if(pickup)el('pickup').value=pickup;
-let pay=find(/(?:pagamento|forma de pagamento)\s*[:\-]\s*([^\n]+)/i).toLowerCase();
+if(num)el('num').value=num;
+if(name&&!street.test(name))el('name').value=name;
+if(locator)el('locator').value=locator;
+if(address)el('addr').value=address;
+if(pickup)el('pickup').value=pickup;
+let pay=labelLine(/^(?:pagamento|forma\s*de\s*pagamento)\b/i).toLowerCase();
 if(pay)el('pay').value=pay.includes('pix')?'PIX':pay.includes('dinheiro')?'Dinheiro':pay.includes('cart')?'Cartão':'Pago no app';
-if(address){el('ocr').textContent='Comanda lida: retirada e entrega separadas. Confira os endereços antes de adicionar à rota.';if(!pos)Native.gps();}else{el('ocr').textContent='Texto lido, mas endereço de entrega incerto. Confira a comanda e complete o endereço.';}
+let found=[num,name,address,pickup,locator].filter(Boolean).length;
+el('ocr').textContent=(address?'✓ Leitura concluída':'⚠ Endereço de entrega não identificado')+' • '+found+'/5 campos encontrados. '+(address?'Confira número e bairro e toque em Salvar pedido.':'Fotografe novamente com o recibo inteiro, bem iluminado, sem reflexos.');
+if(address&&!pos)Native.gps();
 };
 function render(){let p=orders.filter(o=>!o.done);el('qty').textContent=p.length;let d=0,at=pos;if(at){for(let o of p){if(o.lat!=null){d+=hav(at,o);at=o}}}let km=routeKm||d;el('distance').textContent=km?km.toFixed(1):'—';el('fuelCost').textContent=km?'R$ '+(km/Math.max(1,+el('cons').value)*(+el('price').value)).toFixed(2):'—';el('orders').innerHTML=orders.length?orders.map((o,i)=>'<div class="order"><strong>'+(i+1)+'. '+clean(o.name||'Cliente')+' • #'+clean(o.num)+'</strong><p>📍 '+clean(o.addr)+'<br>Retirada: '+clean(o.pickup||'Não informada')+'<br>Localizador: '+clean(o.locator)+' • '+clean(o.pay)+(o.done?' • ENTREGUE':'')+'</p><div class="actions"><button onclick="nav('+o.id+')">↗ GPS</button><button onclick="done('+o.id+')">'+(o.done?'Reabrir':'✓ Entregue')+'</button><button onclick="remove('+o.id+')">Excluir</button></div></div>').join(''):'Nenhuma entrega ainda';if(pos)el('gpsText').textContent='GPS: '+pos.lat.toFixed(5)+', '+pos.lon.toFixed(5)}
 pos=null;localStorage.removeItem('pos');if(localStorage.getItem('day')==='1')toggleDay();if(localStorage.getItem('terrain')==='1')toggleTerrain();render();initMap();drawMarkers();if(pos&&orders.some(o=>o.lat!=null&&!o.done))drawRoute();
