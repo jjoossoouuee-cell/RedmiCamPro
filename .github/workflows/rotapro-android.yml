@@ -1,4 +1,4 @@
-name: RotaPro Entregas APK
+name: Rotacam APK
 on:
   push:
     paths:
@@ -20,8 +20,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - run: gradle :app:assembleDebug --no-daemon
+      - name: Build Rotacam with restricted Google Maps key
+        env:
+          GOOGLE_MAPS_API_KEY: ${{ secrets.ROTACAM_GOOGLE_MAPS_API_KEY }}
+        run: gradle :app:assembleDebug --no-daemon -PGOOGLE_MAPS_API_KEY="$GOOGLE_MAPS_API_KEY"
       - uses: actions/upload-artifact@v4
         with:
-          name: RotaPro-Entregas-APK
+          name: Rotacam-APK
           path: rotapro/app/build/outputs/apk/debug/app-debug.apk
