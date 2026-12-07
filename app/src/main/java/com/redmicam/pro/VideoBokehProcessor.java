@@ -42,9 +42,9 @@ public final class VideoBokehProcessor {
    int muxVideo=-1;
    MediaCodec.BufferInfo info=new MediaCodec.BufferInfo();
    int frameCount=(int)Math.min(9000,Math.ceil(durationUs/1000000.0*15));
-   boolean eos=false;int index=0;long lastPts=0;
-   while(!eos){
-    if(index<frameCount){
+   boolean eos=false,outputDone=false;int index=0;long lastPts=0;
+   while(!outputDone){
+    if(!eos&&index<frameCount){
      int slot=encoder.dequeueInputBuffer(10000);
      if(slot>=0){
       long pts=Math.min(durationUs-1,index*1000000L/15);
@@ -63,10 +63,10 @@ public final class VideoBokehProcessor {
     while(true){
      int out=encoder.dequeueOutputBuffer(info,1000);
      if(out==MediaCodec.INFO_OUTPUT_FORMAT_CHANGED){if(muxStarted)throw new Exception("Formato duplicado");muxVideo=muxer.addTrack(encoder.getOutputFormat());muxer.start();muxStarted=true;}
-     else if(out>=0){if((info.flags&MediaCodec.BUFFER_FLAG_CODEC_CONFIG)==0&&info.size>0){if(!muxStarted)throw new Exception("Muxer não iniciado");ByteBuffer data=encoder.getOutputBuffer(out);data.position(info.offset);data.limit(info.offset+info.size);muxer.writeSampleData(muxVideo,data,info);}boolean done=(info.flags&MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0;encoder.releaseOutputBuffer(out,false);if(done){eos=true;index=frameCount;break;}}
+     else if(out>=0){if((info.flags&MediaCodec.BUFFER_FLAG_CODEC_CONFIG)==0&&info.size>0){if(!muxStarted)throw new Exception("Muxer não iniciado");ByteBuffer data=encoder.getOutputBuffer(out);data.position(info.offset);data.limit(info.offset+info.size);muxer.writeSampleData(muxVideo,data,info);}boolean done=(info.flags&MediaCodec.BUFFER_FLAG_END_OF_STREAM)!=0;encoder.releaseOutputBuffer(out,false);if(done){outputDone=true;break;}}
      else break;
     }
-    if(eos&&index>=frameCount)break;
+    if(outputDone)break;
    }
    if(!muxStarted)throw new Exception("Sem vídeo codificado");
    if(audioTrack>=0){
