@@ -1,0 +1,13 @@
+package com.rotapro.entregas;
+import android.app.*;import android.os.*;import android.Manifest;import android.content.*;import android.content.pm.PackageManager;import android.graphics.Color;import android.location.*;import android.net.Uri;import android.webkit.*;import android.widget.*;import org.json.*;import java.util.*;
+public class MainActivity extends Activity {
+ WebView web;LocationManager gps;static final int LOC=7;double lat=0,lon=0;
+ @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(9,15,26));getWindow().setNavigationBarColor(Color.rgb(9,15,26));web=new WebView(this);setContentView(web);web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setAllowFileAccess(true);web.addJavascriptInterface(new Bridge(),"Native");web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri u=r.getUrl();if(!"file".equals(u.getScheme())){startActivity(new Intent(Intent.ACTION_VIEW,u));return true;}return false;}});gps=(LocationManager)getSystemService(LOCATION_SERVICE);web.loadUrl("file:///android_asset/index.html");}
+ class Bridge {
+ @JavascriptInterface public void gps(){runOnUiThread(()->{if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},LOC);return;}readGPS();});}
+ @JavascriptInterface public void navigate(String address){runOnUiThread(()->{try{Uri u=Uri.parse("google.navigation:q="+Uri.encode(address));Intent i=new Intent(Intent.ACTION_VIEW,u);i.setPackage("com.google.android.apps.maps");if(i.resolveActivity(getPackageManager())==null)i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/maps/dir/?api=1&destination="+Uri.encode(address)));startActivity(i);}catch(Exception e){Toast.makeText(MainActivity.this,"Navegação indisponível",Toast.LENGTH_SHORT).show();}});}
+ }
+ void readGPS(){try{Location l=gps.getLastKnownLocation(LocationManager.GPS_PROVIDER);if(l==null)l=gps.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);if(l!=null){lat=l.getLatitude();lon=l.getLongitude();web.evaluateJavascript("window.setGps("+lat+","+lon+")",null);}else Toast.makeText(this,"Aguardando sinal GPS. Tente novamente ao ar livre.",Toast.LENGTH_LONG).show();}catch(SecurityException e){}}
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==LOC&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)readGPS();}
+ @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
+}
