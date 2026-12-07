@@ -12,8 +12,8 @@ public final class ContourBokeh {
    if(previous!=null&&(width!=w||height!=h))reset();
    int[] src=new int[n];input.getPixels(src,0,w,0,0,w,h);
    int sx=Math.max(0,Math.min(w-1,Math.round(fx*(w-1)))),sy=Math.max(0,Math.min(h-1,Math.round(fy*(h-1))));
-   int[] candidate=estimateSubject(src,w,h);if(candidate!=null){float distance=(float)Math.hypot(candidate[0]-sx,candidate[1]-sy);if(distance>w*.12f){stableCandidate++;if(stableCandidate>=3){attentionX=candidate[0];attentionY=candidate[1];}}else stableCandidate=0;if(attentionX>=0&&attentionY>=0){sx=Math.max(0,Math.min(w-1,Math.round(.6f*sx+.4f*attentionX)));sy=Math.max(0,Math.min(h-1,Math.round(.6f*sy+.4f*attentionY)));}}
-   if(cx>=0&&cy>=0&&Math.abs(cx-sx)<w*.18f&&Math.abs(cy-sy)<h*.18f){sx=Math.round(.55f*sx+.45f*cx);sy=Math.round(.55f*sy+.45f*cy);}
+   int[] candidate=estimateSubject(src,w,h);if(candidate!=null){float distance=(float)Math.hypot(candidate[0]-sx,candidate[1]-sy);if(distance>w*.08f){stableCandidate++;if(stableCandidate>=2){attentionX=candidate[0];attentionY=candidate[1];}}else {stableCandidate=0;attentionX=attentionY=-1;}if(attentionX>=0&&attentionY>=0){sx=Math.max(0,Math.min(w-1,Math.round(.2f*sx+.8f*attentionX)));sy=Math.max(0,Math.min(h-1,Math.round(.2f*sy+.8f*attentionY)));}}
+   if(cx>=0&&cy>=0&&Math.abs(cx-sx)<w*.10f&&Math.abs(cy-sy)<h*.10f){sx=Math.round(.85f*sx+.15f*cx);sy=Math.round(.85f*sy+.15f*cy);}
    int[] seed=new int[3];int count=0;
    for(int y=Math.max(0,sy-2);y<=Math.min(h-1,sy+2);y++)for(int x=Math.max(0,sx-2);x<=Math.min(w-1,sx+2);x++){int c=src[y*w+x];seed[0]+=(c>>16)&255;seed[1]+=(c>>8)&255;seed[2]+=c&255;count++;}
    for(int i=0;i<3;i++)seed[i]/=Math.max(1,count);
