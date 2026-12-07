@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
   Button gallery=new Button(this);gallery.setText("▣");gallery.setContentDescription("Galeria do celular");gallery.setAllCaps(false);gallery.setTextSize(24);gallery.setTextColor(Color.WHITE);gallery.setGravity(Gravity.CENTER);gallery.setMinWidth(0);gallery.setMinHeight(0);gallery.setPadding(0,0,0,0);gallery.setBackground(pill(0xff1b2029,dp(22),0x66545d69));LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(dp(58),dp(58));gp.setMargins(dp(8),0,0,0);controls.addView(gallery,gp);gallery.setOnClickListener(v->openGallery());
   android.view.View leftSpace=new android.view.View(this);controls.addView(leftSpace,new LinearLayout.LayoutParams(0,dp(1),1));
   record=new Button(this);record.setText("●");record.setAllCaps(false);record.setTextSize(31);record.setTextColor(Color.WHITE);record.setGravity(Gravity.CENTER);record.setMinWidth(0);record.setMinHeight(0);record.setPadding(0,0,0,0);record.setBackground(pill(0xffed3850,dp(40),0xffff8796));controls.addView(record,new LinearLayout.LayoutParams(dp(76),dp(76)));record.setOnClickListener(v->{if(recording)stop();else start();});pauseButton=new Button(this);pauseButton.setText("Ⅱ");pauseButton.setContentDescription("Pausar gravação");pauseButton.setTextColor(Color.WHITE);pauseButton.setTextSize(23);pauseButton.setAllCaps(false);pauseButton.setBackground(pill(0xff262c38,dp(25),0xff7de0cb));pauseButton.setVisibility(View.GONE);controls.addView(pauseButton,new LinearLayout.LayoutParams(dp(54),dp(54)));pauseButton.setOnClickListener(v->toggleRecordingPause());
+  Button photoShutter=new Button(this);photoShutter.setText("◎");photoShutter.setContentDescription("Tirar foto");photoShutter.setAllCaps(false);photoShutter.setTextSize(30);photoShutter.setTextColor(0xff101319);photoShutter.setGravity(Gravity.CENTER);photoShutter.setMinWidth(0);photoShutter.setMinHeight(0);photoShutter.setPadding(0,0,0,0);photoShutter.setBackground(pill(0xffffffff,dp(34),0xffa5aab0));LinearLayout.LayoutParams shutterParams=new LinearLayout.LayoutParams(dp(62),dp(62));shutterParams.leftMargin=dp(9);controls.addView(photoShutter,shutterParams);photoShutter.setOnClickListener(v->{if(recording){Toast.makeText(this,"Pare a gravação para fotografar",Toast.LENGTH_SHORT).show();return;}captureNativePhoto();});
   android.view.View rightSpace=new android.view.View(this);controls.addView(rightSpace,new LinearLayout.LayoutParams(0,dp(1),1));
   flip=new Button(this);flip.setText("↻");flip.setContentDescription("Alternar câmera");flip.setAllCaps(false);flip.setTextSize(26);flip.setGravity(Gravity.CENTER);flip.setMinWidth(0);flip.setMinHeight(0);flip.setPadding(0,0,0,0);flip.setTextColor(Color.WHITE);flip.setBackground(pill(0xff1b2029,dp(22),0x66545d69));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(dp(58),dp(58));fp.setMargins(0,0,dp(8),0);controls.addView(flip,fp);flip.setOnClickListener(v->{if(!recording){front=!front;close();open();}});
   eisButton=new Button(this);eisButton.setText("ESTAB");eisButton.setTextSize(11);eisButton.setAllCaps(false);eisButton.setGravity(Gravity.CENTER);eisButton.setMinHeight(0);eisButton.setPadding(0,0,0,0);eisButton.setTextColor(Color.WHITE);eisButton.setBackground(pill(0xff222731,dp(20),0x443c4555));controls.addView(eisButton,new LinearLayout.LayoutParams(0,dp(58),1));eisButton.setVisibility(View.GONE);
@@ -238,13 +239,34 @@ public class MainActivity extends Activity {
    meta.clear();meta.put(MediaStore.Images.Media.IS_PENDING,0);getContentResolver().update(coverUri,meta,null,null);complete=true;
   }catch(Exception ignored){}finally{if(!complete&&coverUri!=null)try{getContentResolver().delete(coverUri,null,null);}catch(Exception ignored){}}
  }
+ Bitmap chooseVideoCover(android.media.MediaMetadataRetriever probe,long durationMs){
+  // Skip the recorder's initial black frames and prefer a well-lit, detailed frame.
+  long[] times={1200,2000,3500,5000,800,Math.max(0,durationMs/2)};
+  Bitmap best=null;double bestScore=-1;
+  for(long time:times){
+   if(time>=durationMs&&durationMs>100)continue;
+   Bitmap frame=null;
+   try{frame=probe.getFrameAtTime(time*1000L,android.media.MediaMetadataRetriever.OPTION_CLOSEST);}catch(Exception ignored){}
+   if(frame==null)continue;
+   double brightness=0,variation=0;int count=0;
+   for(int y=0;y<frame.getHeight();y+=Math.max(1,frame.getHeight()/12))for(int x=0;x<frame.getWidth();x+=Math.max(1,frame.getWidth()/12)){
+    int c=frame.getPixel(x,y);double l=(Color.red(c)*.2126+Color.green(c)*.7152+Color.blue(c)*.0722);brightness+=l;variation+=l*l;count++;
+   }
+   if(count==0){frame.recycle();continue;}
+   brightness/=count;variation=Math.max(0,variation/count-brightness*brightness);
+   double score=brightness+Math.sqrt(variation)*.7;
+   if(score>bestScore){if(best!=null)best.recycle();best=frame;bestScore=score;}else frame.recycle();
+   if(score>75)break;
+  }
+  return best;
+ }
  void saveToGallery(File file){
   Uri uri=null;boolean published=false;
   try{
    if(file==null||!file.isFile()||file.length()<1024)throw new Exception("Arquivo vazio");
    android.media.MediaMetadataRetriever probe=new android.media.MediaMetadataRetriever();
    long duration=0;int width=0,height=0;Bitmap cover=null;
-   try{probe.setDataSource(file.getAbsolutePath());String durationText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);duration=durationText==null?0:Long.parseLong(durationText);String widthText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH),heightText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT);width=widthText==null?0:Integer.parseInt(widthText);height=heightText==null?0:Integer.parseInt(heightText);cover=probe.getFrameAtTime(Math.min(500000L,Math.max(0,duration*500L)),android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);}finally{probe.release();}
+   try{probe.setDataSource(file.getAbsolutePath());String durationText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);duration=durationText==null?0:Long.parseLong(durationText);String widthText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH),heightText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT);width=widthText==null?0:Integer.parseInt(widthText);height=heightText==null?0:Integer.parseInt(heightText);cover=chooseVideoCover(probe,duration);}finally{probe.release();}
    if(duration<=0||width<=0||height<=0||cover==null)throw new Exception("Vídeo sem quadro de prévia válido");
    // Save a real JPEG cover next to the video; gallery apps choose their own MP4 thumbnails.
    saveVideoCover(cover,file.getName());cover.recycle();
