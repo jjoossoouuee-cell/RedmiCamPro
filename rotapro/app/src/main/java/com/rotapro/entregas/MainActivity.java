@@ -101,20 +101,20 @@ public class MainActivity extends Activity {
  }
  void requestGps(){
   if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},LOC);return;}
-  status("Buscando posição GPS atual...");
+  js("window.gpsStatus("+JSONObject.quote("Buscando posição GPS atual...")+")");
   try{
-   if(!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)&&!locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)){status("Ative a localização do celular.");return;}
+   if(!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)&&!locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)){js("window.gpsStatus("+JSONObject.quote("Ative a localização do celular.")+")");return;}
    if(listener!=null)locationManager.removeUpdates(listener);
    listener=new LocationListener(){
-    @Override public void onLocationChanged(Location l){js("window.setGps("+l.getLatitude()+","+l.getLongitude()+")");status("GPS atualizado");}
+    @Override public void onLocationChanged(Location l){if(l.hasAccuracy()&&l.getAccuracy()>150)return;if(System.currentTimeMillis()-l.getTime()>30000)return;js("window.setGps("+l.getLatitude()+","+l.getLongitude()+")");}
     @Override public void onProviderDisabled(String provider){status("GPS desativado");}
    };
    if(locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER,2000,2,listener);
    if(locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER))locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,2000,2,listener);
-   Location last=locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+   Location last=null;if(locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)last=locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
    if(last==null&&locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER))last=locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
-   if(last!=null)listener.onLocationChanged(last);else status("Aguardando sinal de localização. Verifique GPS e internet.");
-  }catch(Exception e){status("Erro no GPS: "+e.getMessage());}
+   if(last!=null&&System.currentTimeMillis()-last.getTime()<30000)listener.onLocationChanged(last);else js("window.gpsStatus("+JSONObject.quote("Aguardando GPS preciso. Vá para área aberta e verifique a permissão de localização precisa.")+")");
+  }catch(Exception e){js("window.gpsStatus("+JSONObject.quote("Erro no GPS: "+e.getMessage())+")");}
  }
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==LOC&&(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED))requestGps();else if(r==LOC)status("Permissão de localização negada");}
  @Override protected void onDestroy(){if(listener!=null)try{locationManager.removeUpdates(listener);}catch(Exception ignored){}recognizer.close();super.onDestroy();}
