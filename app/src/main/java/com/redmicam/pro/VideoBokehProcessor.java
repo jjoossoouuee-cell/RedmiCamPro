@@ -14,6 +14,7 @@ import java.nio.ByteBuffer;
 public final class VideoBokehProcessor {
  private VideoBokehProcessor(){}
  public static void process(File source,File target,float fx,float fy)throws Exception{
+  ContourBokeh.Tracker tracker=new ContourBokeh.Tracker();
   MediaMetadataRetriever retriever=new MediaMetadataRetriever();
   MediaExtractor extractor=new MediaExtractor();
   MediaCodec encoder=null;MediaMuxer muxer=null;
@@ -52,7 +53,7 @@ public final class VideoBokehProcessor {
       if(frame==null){encoder.queueInputBuffer(slot,0,0,pts,MediaCodec.BUFFER_FLAG_END_OF_STREAM);index=frameCount;}
       else{
        Bitmap resized=Bitmap.createScaledBitmap(frame,w,h,true);frame.recycle();
-       Bitmap portrait=ContourBokeh.render(resized,fx,fy);resized.recycle();
+       Bitmap portrait=tracker.render(resized,fx,fy);resized.recycle();
        ByteBuffer buffer=encoder.getInputBuffer(slot);buffer.clear();
        int needed=w*h*3/2;if(buffer.capacity()<needed)throw new Exception("Buffer insuficiente");
        toYuv420(portrait,buffer,w,h);portrait.recycle();
