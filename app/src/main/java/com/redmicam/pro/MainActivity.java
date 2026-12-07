@@ -127,7 +127,14 @@ public class MainActivity extends Activity {
   return result;
  }
  void savePhoto(android.graphics.Bitmap bitmap)throws Exception{ContentValues values=new ContentValues();values.put(MediaStore.Images.Media.DISPLAY_NAME,"RedmiCam_HDR_"+System.currentTimeMillis()+".jpg");values.put(MediaStore.Images.Media.MIME_TYPE,"image/jpeg");values.put(MediaStore.Images.Media.RELATIVE_PATH,Environment.DIRECTORY_PICTURES+"/RedmiCamPro");values.put(MediaStore.Images.Media.IS_PENDING,1);ContentResolver resolver=getContentResolver();Uri uri=resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);if(uri==null)throw new Exception("Galeria indisponível");try(OutputStream out=resolver.openOutputStream(uri)){if(out==null||!bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG,94,out))throw new Exception("JPEG não salvo");}values.clear();values.put(MediaStore.Images.Media.IS_PENDING,0);resolver.update(uri,values,null,null);message("Foto HDR+ salva · Galeria");}
- void addShortcut(LinearLayout parent,String label,Runnable action){TextView b=new TextView(this);b.setText(label);b.setTextSize(11);b.setTypeface(null,Typeface.BOLD);b.setGravity(Gravity.CENTER);b.setTextColor(Color.WHITE);b.setBackground(pill(0xff1b2029,dp(12),0x55434b5a));b.setPadding(2,2,2,2);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(44),1);p.setMargins(3,3,3,3);parent.addView(b,p);b.setOnClickListener(v->action.run());}
+ void addShortcut(LinearLayout parent,String label,Runnable action){
+  TextView b=new TextView(this);b.setText(label);b.setTextSize(11);b.setTypeface(null,Typeface.BOLD);b.setGravity(Gravity.CENTER);b.setTextColor(0xffe9f7ff);b.setSingleLine(true);b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+  android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xff16324a,0xff17243c});bg.setCornerRadius(dp(14));bg.setStroke(dp(1),0xff3b7188);
+  b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x5576dce9),bg,null));b.setPadding(dp(5),0,dp(5),0);
+  LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(44),1);p.setMargins(dp(3),dp(3),dp(3),dp(3));parent.addView(b,p);
+  b.setOnClickListener(v->{b.animate().scaleX(0.93f).scaleY(0.93f).setDuration(85).withEndAction(()->b.animate().scaleX(1f).scaleY(1f).setDuration(140).start()).start();action.run();});
+ }
+
  void updateQualityLabel(){qualityLabel.setText(size.getHeight()+"p · "+fps+"fps · "+bitrate/1000000+"M");}
   static final int REQUEST_AI_STUDIO=2719;
  void openAiStudio(){if(aiStudioBusy){Toast.makeText(this,"Aguarde o processamento",Toast.LENGTH_SHORT).show();return;}Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");try{startActivityForResult(pick,REQUEST_AI_STUDIO);}catch(Exception e){Toast.makeText(this,"Não foi possível abrir as fotos",Toast.LENGTH_LONG).show();}}
@@ -159,8 +166,32 @@ public class MainActivity extends Activity {
   void showSettings(){
   String eisState=stabilizationLabel();
   String[] options={"QUALIDADE  · "+bitrate/1000000+" Mbps","ESTABILIZAÇÃO  · "+eisState,"RESOLUÇÃO  · "+size.getWidth()+"×"+size.getHeight(),"FPS  · "+fps,"FOCO E EXPOSIÇÃO","BALANÇO DE BRANCO","REDUÇÃO DE RUÍDO","NITIDEZ","PERFIL DE COR","GRADE 3×3","DESEMPENHO","EXPOSIÇÃO  · "+exposure,"COR  · "+(effect==0?"Natural":effect==1?"Mono":"Sépia"),"SUAVIZAÇÃO  · redução de ruído","ZOOM  · até "+String.format(java.util.Locale.US,"%.1f×",maxZoom),"SALVAMENTO E FORMATO","DIAGNÓSTICO DO SENSOR","FOTO NATIVA · RESOLUÇÃO MÁXIMA","SMART CAMERA · AUTO ISO","ISO PRO · EXPOSIÇÃO MANUAL","ZOOM DETAIL · QUALIDADE","AI STUDIO · APRIMORAR FOTO","VÍDEO PRO · PERFIS DE GRAVAÇÃO","EMBELEZADOR DE PAISAGEM · FOTO HDR+","ESTABILIZAÇÃO SOFTWARE · VÍDEO"};
-  new android.app.AlertDialog.Builder(this).setTitle("Configurações · RedmiCam Pro")
-   .setItems(options,(d,which)->{
+  String[] titles={"Qualidade","Estab. nativa","Resolução","FPS","Foco e exposição","Balanço branco","Ruído","Nitidez","Perfis de cor","Grade 3×3","Desempenho","Exposição","Efeitos de cor","Suavização","Zoom","Arquivos","Sensor","Foto nativa","Smart Camera","ISO Pro","Zoom Detail","AI Studio","Vídeo Pro","Paisagem HDR+","Estab. inteligente"};
+  String[] symbols={"◆","▣","▥","◷","◎","☀","≋","✦","◈","▦","⚡","◐","◉","≈","⊕","▤","⌁","▣","✧","◴","⌕","✦","▶","❀","◈"};
+  int[] accents={0xff4ecdc4,0xff67b7ff,0xffe7b35d,0xff9e8cff,0xffffb86c,0xffffce73,0xff8cc9d8,0xffef9cb4,0xffa99cff,0xff74d6ba,0xfff7a75b,0xffffcb75,0xffcba5ff,0xff7bcfd8,0xff76baff,0xff90a7ff,0xff75cdd1,0xfff5b774,0xff6dd5ac,0xffa4a0ff,0xff74c4ff,0xfff69bbf,0xffff9d78,0xff86dca4,0xff75c9ff};
+  LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(14),dp(12),dp(14),dp(12));panel.setBackgroundColor(0xff0d1523);
+  TextView heading=new TextView(this);heading.setText("REDMICAM  /  CONTROLES");heading.setTextColor(0xffeaf4ff);heading.setTypeface(null,Typeface.BOLD);heading.setTextSize(18);heading.setPadding(dp(6),dp(4),0,dp(6));panel.addView(heading);
+  TextView subtitle=new TextView(this);subtitle.setText("Toque para configurar • ajustes organizados por categoria");subtitle.setTextColor(0xff91a8c0);subtitle.setTextSize(12);subtitle.setPadding(dp(6),0,0,dp(12));panel.addView(subtitle);
+  int[] starts={0,4,10,17,21},ends={4,10,17,21,25};String[] groups={"CAPTURA","IMAGEM E COR","AJUSTES E SISTEMA","RECURSOS PRO","MODOS INTELIGENTES"};
+  for(int group=0;group<groups.length;group++){
+   TextView section=new TextView(this);section.setText(groups[group]);section.setTextColor(0xff66cfc9);section.setTypeface(null,Typeface.BOLD);section.setTextSize(11);section.setLetterSpacing(0.14f);section.setPadding(dp(6),dp(14),0,dp(8));panel.addView(section);
+   for(int idx=starts[group];idx<ends[group];idx+=2){
+    LinearLayout line=new LinearLayout(this);line.setOrientation(LinearLayout.HORIZONTAL);panel.addView(line);
+    for(int j=idx;j<Math.min(idx+2,ends[group]);j++){
+     final int which=j;LinearLayout tile=new LinearLayout(this);tile.setOrientation(LinearLayout.VERTICAL);tile.setGravity(Gravity.CENTER_VERTICAL);tile.setPadding(dp(13),dp(11),dp(10),dp(11));
+     android.graphics.drawable.GradientDrawable base=new android.graphics.drawable.GradientDrawable();base.setColor(0xff172438);base.setCornerRadius(dp(16));base.setStroke(dp(1),0xff30465c);
+     android.graphics.drawable.RippleDrawable ripple=new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x4475d9f0),base,null);tile.setBackground(ripple);
+     TextView glyph=new TextView(this);glyph.setText(symbols[j]);glyph.setTextColor(accents[j]);glyph.setTextSize(23);glyph.setTypeface(null,Typeface.BOLD);tile.addView(glyph);
+     TextView label=new TextView(this);label.setText(titles[j]);label.setTextColor(0xffedf5ff);label.setTextSize(12);label.setTypeface(null,Typeface.BOLD);label.setMaxLines(2);tile.addView(label);
+     tile.setClickable(true);tile.setFocusable(true);tile.setContentDescription(titles[j]);tile.setOnClickListener(v->{v.animate().scaleX(0.96f).scaleY(0.96f).setDuration(90).withEndAction(()->v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()).start();uiHandler.postDelayed(()->runSettingAction(which),105);});
+     LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,dp(88),1);tp.setMargins(dp(4),dp(4),dp(4),dp(4));line.addView(tile,tp);
+    }
+   }
+  }
+  android.widget.ScrollView scroll=new android.widget.ScrollView(this);scroll.addView(panel);
+  android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(this).setView(scroll).setPositiveButton("Concluído",null).create();dialog.show();if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);dialog.getWindow().setLayout(-1,(int)(getResources().getDisplayMetrics().heightPixels*0.82f));}
+ }
+ void runSettingAction(int which){
     if(which==0)new android.app.AlertDialog.Builder(this).setTitle("Qualidade de vídeo").setSingleChoiceItems(new String[]{"20 Mbps · alta","12 Mbps · equilibrada","8 Mbps · econômica"},bitrate==20000000?0:bitrate==12000000?1:2,(dialog,n)->{bitrate=n==0?20000000:n==1?12000000:8000000;updateQualityLabel();dialog.dismiss();}).setNegativeButton("Cancelar",null).show();
     else if(which==1)showStabilization();
     else if(which==2)message("Resolução atual: "+size.getWidth()+"×"+size.getHeight()+" (selecionada por compatibilidade)");
@@ -177,7 +208,6 @@ public class MainActivity extends Activity {
     else if(which==13)showDetail();
     else if(which==14)message("Zoom digital máximo: "+maxZoom+"×; acima de 2× perde nitidez");
     else if(which==15)new android.app.AlertDialog.Builder(this).setMessage("Vídeos em MP4/H.264, FPS selecionável, salvos na Galeria em Movies/RedmiCamPro. EIS depende do suporte Camera2 do aparelho.").setPositiveButton("OK",null).show();else if(which==16)showCameraDiagnostics();else if(which==17)captureNativePhoto();else if(which==18)showSmartAuto();else if(which==19)showIsoPro();else if(which==20)showZoomQuality();else if(which==21)openAiStudio();else if(which==22)showVideoPro();else if(which==23)showPhotoEnhancement();else if(which==24)showSoftwareStabilization();
-   }).setNegativeButton("Fechar",null).show();
  }
  android.graphics.drawable.GradientDrawable makeCircle(int color){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(100);return d;}
  void showExposure(){final int[] values={-3,-2,-1,0,1,2,3};String[] names={"-3","-2","-1","0","+1","+2","+3"};new android.app.AlertDialog.Builder(this).setTitle("Compensação de exposição").setSingleChoiceItems(names,exposure+3,(dialog,n)->{exposure=values[n];repeat();dialog.dismiss();}).setNegativeButton("Cancelar",null).show();}
