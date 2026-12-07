@@ -1,4 +1,4 @@
 plugins { id 'com.android.application' }
 android { namespace 'com.redmicam.pro'; compileSdk 35
- defaultConfig { applicationId 'com.redmicam.pro'; minSdk 26; targetSdk 28; versionCode 16; versionName '1.6' }
+ defaultConfig { applicationId 'com.redmicam.pro'; minSdk 26; targetSdk 28; versionCode 17; versionName '1.7' }
 }
