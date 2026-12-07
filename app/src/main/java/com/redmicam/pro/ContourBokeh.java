@@ -5,13 +5,14 @@ import android.graphics.Bitmap;
 public final class ContourBokeh {
  private ContourBokeh(){}
  public static final class Tracker {
-  private byte[] previous; private int width,height; private float cx=-1,cy=-1;
-  public synchronized void reset(){previous=null;cx=-1;cy=-1;width=height=0;}
+  private byte[] previous; private int width,height; private float cx=-1,cy=-1; private float attentionX=-1,attentionY=-1; private int stableCandidate=0;
+  public synchronized void reset(){previous=null;cx=-1;cy=-1;attentionX=attentionY=-1;stableCandidate=0;width=height=0;}
   public synchronized Bitmap render(Bitmap input,float fx,float fy){
    int w=input.getWidth(),h=input.getHeight(),n=w*h;
    if(previous!=null&&(width!=w||height!=h))reset();
    int[] src=new int[n];input.getPixels(src,0,w,0,0,w,h);
    int sx=Math.max(0,Math.min(w-1,Math.round(fx*(w-1)))),sy=Math.max(0,Math.min(h-1,Math.round(fy*(h-1))));
+   int[] candidate=estimateSubject(src,w,h);if(candidate!=null){float distance=(float)Math.hypot(candidate[0]-sx,candidate[1]-sy);if(distance>w*.12f){stableCandidate++;if(stableCandidate>=3){attentionX=candidate[0];attentionY=candidate[1];}}else stableCandidate=0;if(attentionX>=0&&attentionY>=0){sx=Math.max(0,Math.min(w-1,Math.round(.6f*sx+.4f*attentionX)));sy=Math.max(0,Math.min(h-1,Math.round(.6f*sy+.4f*attentionY)));}}
    if(cx>=0&&cy>=0&&Math.abs(cx-sx)<w*.18f&&Math.abs(cy-sy)<h*.18f){sx=Math.round(.55f*sx+.45f*cx);sy=Math.round(.55f*sy+.45f*cy);}
    int[] seed=new int[3];int count=0;
    for(int y=Math.max(0,sy-2);y<=Math.min(h-1,sy+2);y++)for(int x=Math.max(0,sx-2);x<=Math.min(w-1,sx+2);x++){int c=src[y*w+x];seed[0]+=(c>>16)&255;seed[1]+=(c>>8)&255;seed[2]+=c&255;count++;}
@@ -40,5 +41,19 @@ public final class ContourBokeh {
    Bitmap result=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);result.setPixels(out,0,w,0,0,w,h);return result;
   }
  }
+ private static int[] estimateSubject(int[] pixels,int w,int h){
+  // Monocular saliency proxy: central contrast and edges, NOT physical distance in meters.
+  int bestX=-1,bestY=-1;float best=0;
+  for(int y=h/5;y<h*4/5;y+=Math.max(4,h/18))for(int x=w/5;x<w*4/5;x+=Math.max(4,w/18)){
+   int c=pixels[y*w+x],l=pixels[y*w+Math.max(0,x-3)],r=pixels[y*w+Math.min(w-1,x+3)];
+   int top=pixels[Math.max(0,y-3)*w+x],bottom=pixels[Math.min(h-1,y+3)*w+x];
+   float edge=colorDistance(c,l)+colorDistance(c,r)+colorDistance(c,top)+colorDistance(c,bottom);
+   float center=1f-(float)Math.min(1,Math.hypot((x-w*.5)/(w*.5),(y-h*.5)/(h*.5)));
+   float score=edge*(.45f+.55f*center);
+   if(score>best){best=score;bestX=x;bestY=y;}
+  }
+  return best>110?new int[]{bestX,bestY}:null;
+ }
+ private static int colorDistance(int a,int b){return Math.abs(((a>>16)&255)-((b>>16)&255))+Math.abs(((a>>8)&255)-((b>>8)&255))+Math.abs((a&255)-(b&255));}
  public static Bitmap render(Bitmap input,float fx,float fy){return new Tracker().render(input,fx,fy);}
 }
