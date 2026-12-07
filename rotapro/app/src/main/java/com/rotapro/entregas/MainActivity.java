@@ -6,6 +6,9 @@ import android.Manifest;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import java.io.InputStream;
 import android.location.*;
 import android.net.Uri;
 import android.provider.MediaStore;
@@ -21,6 +24,7 @@ public class MainActivity extends Activity {
  WebView web;
  LocationManager locationManager;
  Uri captured;
+ final com.google.mlkit.vision.text.TextRecognizer recognizer=TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
  static final int CAMERA=8,PICK=9,LOC=7;
  LocationListener listener;
  void js(String code){runOnUiThread(()->web.evaluateJavascript(code,null));}
@@ -73,10 +77,27 @@ public class MainActivity extends Activity {
   status("Lendo texto da comanda... Aguarde.");
   try{
    InputImage image=InputImage.fromFilePath(this,uri);
-   TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image)
-    .addOnSuccessListener(t->{String raw=t.getText();if(raw.trim().isEmpty())status("Não encontrei texto legível. Fotografe de perto, com boa luz.");else js("window.scanResult("+JSONObject.quote(raw)+")");})
+   recognizer.process(image)
+    .addOnSuccessListener(t->{String raw=t.getText();if(raw.trim().isEmpty())retryEnhanced(uri);else js("window.scanResult("+JSONObject.quote(raw)+")");})
     .addOnFailureListener(e->status("Erro no reconhecimento: "+e.getMessage()));
   }catch(Exception e){status("Não consegui processar a foto: "+e.getMessage());}
+ }
+ void retryEnhanced(Uri uri){
+  status("Tentando melhorar contraste da foto...");
+  new Thread(()->{
+   try{
+    Bitmap bmp;
+    try(InputStream in=getContentResolver().openInputStream(uri)){bmp=BitmapFactory.decodeStream(in);}
+    if(bmp==null)throw new Exception("Imagem inválida");
+    int max=1800;
+    if(Math.max(bmp.getWidth(),bmp.getHeight())>max){float scale=(float)max/Math.max(bmp.getWidth(),bmp.getHeight());bmp=Bitmap.createScaledBitmap(bmp,Math.max(1,Math.round(bmp.getWidth()*scale)),Math.max(1,Math.round(bmp.getHeight()*scale)),true);}
+    Bitmap enhanced=bmp.copy(Bitmap.Config.ARGB_8888,true);
+    int w=enhanced.getWidth(),h=enhanced.getHeight();int[] pixels=new int[w*h];enhanced.getPixels(pixels,0,w,0,0,w,h);
+    for(int i=0;i<pixels.length;i++){int c=pixels[i],gray=(int)(0.299*Color.red(c)+0.587*Color.green(c)+0.114*Color.blue(c));gray=Math.max(0,Math.min(255,(gray-128)*2+128));pixels[i]=Color.rgb(gray,gray,gray);}
+    enhanced.setPixels(pixels,0,w,0,0,w,h);
+    recognizer.process(InputImage.fromBitmap(enhanced,0)).addOnSuccessListener(t->{String raw=t.getText();if(raw.trim().isEmpty())status("Não consegui ler a comanda. Aproxime a câmera e evite reflexos.");else js("window.scanResult("+JSONObject.quote(raw)+")");}).addOnFailureListener(e->status("Falha na segunda leitura: "+e.getMessage()));
+   }catch(Exception e){status("Não foi possível melhorar a imagem: "+e.getMessage());}
+  }).start();
  }
  void requestGps(){
   if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},LOC);return;}
@@ -96,6 +117,6 @@ public class MainActivity extends Activity {
   }catch(Exception e){status("Erro no GPS: "+e.getMessage());}
  }
  @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==LOC&&(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED))requestGps();else if(r==LOC)status("Permissão de localização negada");}
- @Override protected void onDestroy(){if(listener!=null)try{locationManager.removeUpdates(listener);}catch(Exception ignored){}super.onDestroy();}
+ @Override protected void onDestroy(){if(listener!=null)try{locationManager.removeUpdates(listener);}catch(Exception ignored){}recognizer.close();super.onDestroy();}
  @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
 }
