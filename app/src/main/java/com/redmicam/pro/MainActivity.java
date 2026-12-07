@@ -207,7 +207,7 @@ public class MainActivity extends Activity {
   ArrayList<Surface> surfaces=new ArrayList<>();surfaces.add(previewSurface);if(video&&recordSurface!=null)surfaces.add(recordSurface);if(!video&&photoSize!=null){try{if(photoReader!=null)photoReader.close();photoReader=ImageReader.newInstance(photoSize.getWidth(),photoSize.getHeight(),ImageFormat.JPEG,2);surfaces.add(photoReader.getSurface());}catch(Exception ignored){photoReader=null;}}
   camera.createCaptureSession(surfaces,new CameraCaptureSession.StateCallback(){public void onConfigured(CameraCaptureSession s){session=s;try{
    CaptureRequest.Builder b=camera.createCaptureRequest(video?CameraDevice.TEMPLATE_RECORD:CameraDevice.TEMPLATE_PREVIEW);b.addTarget(previewSurface);if(video)b.addTarget(recordSurface);apply(b);s.setRepeatingRequest(b.build(),sensorMonitor,uiHandler);
-   if(video){recorder.start();recording=true;recordingStarted=android.os.SystemClock.elapsedRealtime();runOnUiThread(()->{record.setText("■");record.setBackground(makeCircle(0xffa5162a));flip.setEnabled(false);recordTimer.setTextColor(0xffff5265);updateTimer();message("● GRAVANDO VÍDEO");});}
+   if(video){recorder.start();recording=true;recordingPaused=false;totalPausedMs=0;recordingStarted=android.os.SystemClock.elapsedRealtime();runOnUiThread(()->{record.setText("■");record.setBackground(makeCircle(0xffa5162a));flip.setEnabled(false);pauseButton.setVisibility(View.VISIBLE);pauseButton.setText("Ⅱ");recordTimer.setTextColor(0xffff5265);updateTimer();message("● GRAVANDO VÍDEO");});}
   }catch(Exception e){message("Falha de gravação: "+e.getMessage());if(video)stop();}}
   public void onConfigureFailed(CameraCaptureSession s){message("Configuração não suportada");if(video)stop();}},null);
  }catch(Exception e){message("Erro: "+e.getMessage());}}
@@ -228,6 +228,16 @@ public class MainActivity extends Activity {
   releaseRecorder();if(!valid&&output!=null)output.delete();record.setText("●");record.setBackground(makeCircle(0xffe33b4d));recordTimer.setTextColor(0xffe8edf3);recordTimer.setText("● 00:00  ·  PRONTO");flip.setEnabled(true);
   configure(false);if(valid&&output!=null){final File original=output;if(bokehRecord){final float fx=bokehX,fy=bokehY;Toast.makeText(this,"Processando vídeo com desfoque. Aguarde...",Toast.LENGTH_LONG).show();new Thread(()->{File processed=new File(original.getParentFile(),original.getName().replace(".mp4","_Retrato.mp4"));try{VideoBokehProcessor.process(original,processed,fx,fy);saveToGallery(processed);runOnUiThread(()->Toast.makeText(this,"Vídeo Retrato exportado",Toast.LENGTH_LONG).show());}catch(Exception e){if(processed.exists())processed.delete();saveToGallery(original);runOnUiThread(()->Toast.makeText(this,"Falha no efeito: vídeo original preservado",Toast.LENGTH_LONG).show());return;}saveToGallery(original);}).start();}else saveToGallery(original);}
  }
+ void saveVideoCover(Bitmap frame,String videoName){
+  Uri coverUri=null;boolean complete=false;
+  try{
+   ContentValues meta=new ContentValues();meta.put(MediaStore.Images.Media.DISPLAY_NAME,videoName.replace(".mp4","")+"_Capa.jpg");meta.put(MediaStore.Images.Media.MIME_TYPE,"image/jpeg");meta.put(MediaStore.Images.Media.RELATIVE_PATH,Environment.DIRECTORY_PICTURES+"/RedmiCamPro/Capas");meta.put(MediaStore.Images.Media.IS_PENDING,1);
+   coverUri=getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,meta);
+   if(coverUri==null)return;
+   try(OutputStream out=getContentResolver().openOutputStream(coverUri)){if(out==null||!frame.compress(Bitmap.CompressFormat.JPEG,88,out))throw new Exception("Capa inválida");}
+   meta.clear();meta.put(MediaStore.Images.Media.IS_PENDING,0);getContentResolver().update(coverUri,meta,null,null);complete=true;
+  }catch(Exception ignored){}finally{if(!complete&&coverUri!=null)try{getContentResolver().delete(coverUri,null,null);}catch(Exception ignored){}}
+ }
  void saveToGallery(File file){
   Uri uri=null;boolean published=false;
   try{
@@ -236,7 +246,8 @@ public class MainActivity extends Activity {
    long duration=0;int width=0,height=0;Bitmap cover=null;
    try{probe.setDataSource(file.getAbsolutePath());String durationText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);duration=durationText==null?0:Long.parseLong(durationText);String widthText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH),heightText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT);width=widthText==null?0:Integer.parseInt(widthText);height=heightText==null?0:Integer.parseInt(heightText);cover=probe.getFrameAtTime(Math.min(500000L,Math.max(0,duration*500L)),android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);}finally{probe.release();}
    if(duration<=0||width<=0||height<=0||cover==null)throw new Exception("Vídeo sem quadro de prévia válido");
-   cover.recycle();
+   // Save a real JPEG cover next to the video; gallery apps choose their own MP4 thumbnails.
+   saveVideoCover(cover,file.getName());cover.recycle();
    ContentValues values=new ContentValues();values.put(MediaStore.Video.Media.DISPLAY_NAME,file.getName());values.put(MediaStore.Video.Media.MIME_TYPE,"video/mp4");values.put(MediaStore.Video.Media.RELATIVE_PATH,Environment.DIRECTORY_MOVIES+"/RedmiCamPro");values.put(MediaStore.Video.Media.IS_PENDING,1);values.put(MediaStore.Video.Media.DURATION,duration);values.put(MediaStore.Video.Media.WIDTH,width);values.put(MediaStore.Video.Media.HEIGHT,height);values.put(MediaStore.Video.Media.SIZE,file.length());values.put(MediaStore.Video.Media.DATE_TAKEN,System.currentTimeMillis());
    ContentResolver resolver=getContentResolver();uri=resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,values);if(uri==null)throw new Exception("Galeria indisponível");
    try(FileInputStream input=new FileInputStream(file);OutputStream stream=resolver.openOutputStream(uri)){if(stream==null)throw new Exception("Falha ao abrir galeria");byte[] buffer=new byte[65536];int n;while((n=input.read(buffer))!=-1)stream.write(buffer,0,n);}
