@@ -1,17 +1,98 @@
 package com.rotapro.entregas;
-import com.google.mlkit.vision.common.InputImage;import com.google.mlkit.vision.text.TextRecognition;import com.google.mlkit.vision.text.latin.TextRecognizerOptions;import android.provider.MediaStore;import android.content.ContentValues;import android.app.*;import android.os.*;import android.Manifest;import android.content.*;import android.content.pm.PackageManager;import android.graphics.Color;import android.location.*;import android.net.Uri;import android.webkit.*;import android.widget.*;import org.json.*;import java.util.*;
+import android.app.*;
+import android.os.*;
+import android.Manifest;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.location.*;
+import android.net.Uri;
+import android.provider.MediaStore;
+import android.content.ContentValues;
+import android.webkit.*;
+import android.widget.*;
+import org.json.JSONObject;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+
 public class MainActivity extends Activity {
- WebView web;LocationManager gps;static final int LOC=7,CAMERA=8,PICK=9;Uri captured;double lat=0,lon=0;
- @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(9,15,26));getWindow().setNavigationBarColor(Color.rgb(9,15,26));web=new WebView(this);setContentView(web);web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setAllowFileAccess(true);web.addJavascriptInterface(new Bridge(),"Native");web.setWebViewClient(new WebViewClient(){@Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){Uri u=r.getUrl();if(!"file".equals(u.getScheme())){startActivity(new Intent(Intent.ACTION_VIEW,u));return true;}return false;}});gps=(LocationManager)getSystemService(LOCATION_SERVICE);web.loadUrl("file:///android_asset/index.html");}
- class Bridge {
- @JavascriptInterface public void scan(){runOnUiThread(()->{try{ContentValues v=new ContentValues();v.put(MediaStore.Images.Media.DISPLAY_NAME,"RotaPro_"+System.currentTimeMillis()+".jpg");v.put(MediaStore.Images.Media.MIME_TYPE,"image/jpeg");captured=getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,v);if(captured==null)throw new Exception("Sem destino de imagem");Intent i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE);i.putExtra(MediaStore.EXTRA_OUTPUT,captured);i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);startActivityForResult(i,CAMERA);}catch(Exception e){notifyWeb("Não foi possível abrir a câmera: "+e.getMessage());}});}
- @JavascriptInterface public void pick(){runOnUiThread(()->{try{Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");startActivityForResult(i,PICK);}catch(Exception e){notifyWeb("Não foi possível abrir imagens");}});}
- @JavascriptInterface public void gps(){runOnUiThread(()->{if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},LOC);return;}readGPS();});}
- @JavascriptInterface public void navigate(String address){runOnUiThread(()->{try{Uri u=Uri.parse("google.navigation:q="+Uri.encode(address));Intent i=new Intent(Intent.ACTION_VIEW,u);i.setPackage("com.google.android.apps.maps");if(i.resolveActivity(getPackageManager())==null)i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/maps/dir/?api=1&destination="+Uri.encode(address)));startActivity(i);}catch(Exception e){Toast.makeText(MainActivity.this,"Navegação indisponível",Toast.LENGTH_SHORT).show();}});}
+ WebView web;
+ LocationManager locationManager;
+ Uri captured;
+ static final int CAMERA=8,PICK=9,LOC=7;
+ LocationListener listener;
+ void js(String code){runOnUiThread(()->web.evaluateJavascript(code,null));}
+ void status(String message){js("window.scanStatus("+JSONObject.quote(message)+")");}
+ @Override public void onCreate(Bundle b){
+  super.onCreate(b);
+  getWindow().setStatusBarColor(Color.rgb(9,15,26));
+  getWindow().setNavigationBarColor(Color.rgb(9,15,26));
+  web=new WebView(this);setContentView(web);
+  WebSettings w=web.getSettings();w.setJavaScriptEnabled(true);w.setDomStorageEnabled(true);w.setAllowFileAccess(true);
+  web.addJavascriptInterface(new Bridge(),"Native");
+  web.setWebChromeClient(new WebChromeClient());
+  web.setWebViewClient(new WebViewClient(){
+   @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest request){
+    Uri uri=request.getUrl();if(!"file".equals(uri.getScheme())){try{startActivity(new Intent(Intent.ACTION_VIEW,uri));}catch(Exception e){status("Não foi possível abrir navegação");}return true;}return false;
+   }
+  });
+  locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
+  web.loadUrl("file:///android_asset/index.html");
  }
- void notifyWeb(String message){web.evaluateJavascript("window.scanError("+JSONObject.quote(message)+")",null);}
- @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(result!=RESULT_OK){if(request==CAMERA&&captured!=null)getContentResolver().delete(captured,null,null);return;}Uri uri=request==CAMERA?captured:request==PICK&&data!=null?data.getData():null;if(uri==null)return;try{InputImage image=InputImage.fromFilePath(this,uri);TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image).addOnSuccessListener(t->{web.evaluateJavascript("window.scanResult("+JSONObject.quote(t.getText())+")",null);}).addOnFailureListener(e->notifyWeb("Falha ao ler comanda: "+e.getMessage()));}catch(Exception e){notifyWeb("Imagem inválida: "+e.getMessage());}}
- void readGPS(){try{Location l=gps.getLastKnownLocation(LocationManager.GPS_PROVIDER);if(l==null)l=gps.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);if(l!=null){lat=l.getLatitude();lon=l.getLongitude();web.evaluateJavascript("window.setGps("+lat+","+lon+")",null);}else Toast.makeText(this,"Aguardando sinal GPS. Tente novamente ao ar livre.",Toast.LENGTH_LONG).show();}catch(SecurityException e){}}
- @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==LOC&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)readGPS();}
+ class Bridge {
+  @JavascriptInterface public void scan(){runOnUiThread(()->openCamera());}
+  @JavascriptInterface public void pick(){runOnUiThread(()->{try{Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.setType("image/*");startActivityForResult(i,PICK);}catch(Exception e){status("Erro ao abrir galeria: "+e.getMessage());}});}
+  @JavascriptInterface public void gps(){runOnUiThread(()->requestGps());}
+  @JavascriptInterface public void navigate(String address){runOnUiThread(()->{
+   try{Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse("google.navigation:q="+Uri.encode(address)));i.setPackage("com.google.android.apps.maps");if(i.resolveActivity(getPackageManager())==null)i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/maps/dir/?api=1&destination="+Uri.encode(address)));startActivity(i);}
+   catch(Exception e){status("Navegação indisponível");}
+  });}
+ }
+ void openCamera(){
+  try{
+   status("Abrindo câmera...");
+   ContentValues values=new ContentValues();values.put(MediaStore.Images.Media.DISPLAY_NAME,"RotaPro_"+System.currentTimeMillis()+".jpg");values.put(MediaStore.Images.Media.MIME_TYPE,"image/jpeg");
+   captured=getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
+   if(captured==null)throw new Exception("Não foi possível preparar foto");
+   Intent i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE);i.putExtra(MediaStore.EXTRA_OUTPUT,captured);
+   i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION);
+   if(i.resolveActivity(getPackageManager())==null)throw new Exception("Aplicativo de câmera não encontrado");
+   startActivityForResult(i,CAMERA);
+  }catch(Exception e){status("Câmera: "+e.getMessage());}
+ }
+ @Override protected void onActivityResult(int req,int result,Intent data){
+  super.onActivityResult(req,result,data);
+  if(req!=CAMERA&&req!=PICK)return;
+  if(result!=RESULT_OK){status("Foto cancelada. Tente novamente.");return;}
+  Uri uri=req==CAMERA?captured:data!=null?data.getData():null;
+  if(uri==null){status("Foto não recebida");return;}
+  status("Lendo texto da comanda... Aguarde.");
+  try{
+   InputImage image=InputImage.fromFilePath(this,uri);
+   TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).process(image)
+    .addOnSuccessListener(t->{String raw=t.getText();if(raw.trim().isEmpty())status("Não encontrei texto legível. Fotografe de perto, com boa luz.");else js("window.scanResult("+JSONObject.quote(raw)+")");})
+    .addOnFailureListener(e->status("Erro no reconhecimento: "+e.getMessage()));
+  }catch(Exception e){status("Não consegui processar a foto: "+e.getMessage());}
+ }
+ void requestGps(){
+  if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},LOC);return;}
+  status("Buscando posição GPS atual...");
+  try{
+   if(!locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)&&!locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)){status("Ative a localização do celular.");return;}
+   if(listener!=null)locationManager.removeUpdates(listener);
+   listener=new LocationListener(){
+    @Override public void onLocationChanged(Location l){js("window.setGps("+l.getLatitude()+","+l.getLongitude()+")");status("GPS atualizado");}
+    @Override public void onProviderDisabled(String provider){status("GPS desativado");}
+   };
+   if(locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER))locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER,2000,2,listener);
+   if(locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER))locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER,2000,2,listener);
+   Location last=locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+   if(last==null)last=locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+   if(last!=null)listener.onLocationChanged(last);
+  }catch(Exception e){status("Erro no GPS: "+e.getMessage());}
+ }
+ @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==LOC&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)requestGps();else if(r==LOC)status("Permissão de localização negada");}
+ @Override protected void onDestroy(){if(listener!=null)try{locationManager.removeUpdates(listener);}catch(Exception ignored){}super.onDestroy();}
  @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
 }
