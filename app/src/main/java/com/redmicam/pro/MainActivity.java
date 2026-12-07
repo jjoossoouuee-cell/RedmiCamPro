@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
  TextureView preview; TextView status; Button record,flip,eisButton,settingsButton; SeekBar zoomBar;
  CameraManager manager; CameraDevice camera; CameraCaptureSession session; MediaRecorder recorder;
  Surface previewSurface,recordSurface; String cameraId; File output;
- boolean recording=false,front=false,eisOn=true,eisAvailable=false; float zoom=1,maxZoom=1;
+ boolean recording=false,front=false,eisOn=true,eisAvailable=false,oisAvailable=false; int stabilizationMode=0; float zoom=1,maxZoom=1;
  Size size=new Size(1920,1080); int orientation=90; TextView zoomLabel,qualityLabel; LinearLayout zoomPresets; int bitrate=12000000; int exposure=0, effect=0; boolean beauty=false; boolean highQuality=true; boolean initializing=false;
  void message(String s){runOnUiThread(()->status.setText(s));}
  @Override public void onCreate(Bundle b){super.onCreate(b);
@@ -49,28 +49,18 @@ public class MainActivity extends Activity {
   flip=new Button(this);flip.setText("↻");flip.setTextSize(23);flip.setTextColor(Color.WHITE);flip.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff292b30));controls.addView(flip,new LinearLayout.LayoutParams(0,76,1));flip.setOnClickListener(v->{if(!recording){front=!front;close();open();}});
   record=new Button(this);record.setText("●");record.setTextSize(32);record.setTextColor(0xfffa4458);record.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));controls.addView(record,new LinearLayout.LayoutParams(0,76,1));record.setOnClickListener(v->{if(recording)stop();else start();});
   eisButton=new Button(this);eisButton.setText("ESTABILIZAR");eisButton.setTextSize(11);eisButton.setTextColor(Color.WHITE);eisButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff292b30));controls.addView(eisButton,new LinearLayout.LayoutParams(0,76,1));
-  eisButton.setOnClickListener(v->{
-   String[] choices={"Estabilização automática (EIS)","Desativar estabilização","Qualidade alta · 20 Mbps","Qualidade média · 12 Mbps","Qualidade leve · 8 Mbps"};
-   new android.app.AlertDialog.Builder(this).setTitle("Vídeo e estabilização")
-    .setItems(choices,(dialog,which)->{
-     if(which<=1){
-      if(which==0&&!eisAvailable){message("EIS não disponível nesta câmera. Não é possível ativá-lo por software.");return;}
-      eisOn=which==0;repeat();updateEisLabel();
-      message(eisOn?"Estabilização eletrônica ativada":"Estabilização desativada");
-     }else{bitrate=which==2?20000000:which==3?12000000:8000000;qualityLabel.setText("FHD · 30 · "+bitrate/1000000+"M");message("Qualidade configurada para "+bitrate/1000000+" Mbps");}
-    }).show();
-  });
-  TextView buildMark=new TextView(this);buildMark.setText("REDMICAM PRO · INTERFACE V4");buildMark.setTextSize(10);buildMark.setTextColor(0xff7de0cb);buildMark.setGravity(Gravity.CENTER);bottom.addView(buildMark);
+  eisButton.setOnClickListener(v->showStabilization());
+  TextView buildMark=new TextView(this);buildMark.setText("REDMICAM PRO · INTERFACE V5");buildMark.setTextSize(10);buildMark.setTextColor(0xff7de0cb);buildMark.setGravity(Gravity.CENTER);bottom.addView(buildMark);
   setContentView(screen);manager=(CameraManager)getSystemService(CAMERA_SERVICE);
   preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){permissions();}public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){}public boolean onSurfaceTextureDestroyed(SurfaceTexture t){close();return true;}public void onSurfaceTextureUpdated(SurfaceTexture t){}});
  }
  void showSettings(){
-  String eisState=eisAvailable?(eisOn?"Ligado":"Desligado"):"Indisponível";
+  String eisState=stabilizationLabel();
   String[] options={"QUALIDADE  · "+bitrate/1000000+" Mbps","ESTABILIZAÇÃO  · "+eisState,"RESOLUÇÃO  · "+size.getWidth()+"×"+size.getHeight(),"EXPOSIÇÃO  · "+exposure,"COR  · "+(effect==0?"Natural":effect==1?"Mono":"Sépia"),"SUAVIZAÇÃO  · "+(beauty?"Ligada":"Desligada"),"ZOOM  · até "+String.format(java.util.Locale.US,"%.1f×",maxZoom),"SALVAMENTO E FORMATO"};
   new android.app.AlertDialog.Builder(this).setTitle("Configurações · RedmiCam Pro")
    .setItems(options,(d,which)->{
     if(which==0)new android.app.AlertDialog.Builder(this).setTitle("Qualidade de vídeo").setSingleChoiceItems(new String[]{"20 Mbps · alta","12 Mbps · equilibrada","8 Mbps · econômica"},bitrate==20000000?0:bitrate==12000000?1:2,(dialog,n)->{bitrate=n==0?20000000:n==1?12000000:8000000;qualityLabel.setText("FHD · 30 · "+bitrate/1000000+"M");dialog.dismiss();}).setNegativeButton("Cancelar",null).show();
-    else if(which==1){if(!eisAvailable){message("EIS indisponível no Redmi 15C para esta câmera");return;}eisOn=!eisOn;repeat();updateEisLabel();message(eisOn?"EIS ativado":"EIS desativado");}
+    else if(which==1)showStabilization();
     else if(which==2)message("Resolução atual: "+size.getWidth()+"×"+size.getHeight()+" (selecionada por compatibilidade)");
     else if(which==3)showExposure();
     else if(which==4)new android.app.AlertDialog.Builder(this).setTitle("Cor do vídeo").setSingleChoiceItems(new String[]{"Natural","Preto e branco","Sépia"},effect,(dialog,n)->{effect=n;repeat();dialog.dismiss();}).setNegativeButton("Cancelar",null).show();
@@ -81,7 +71,16 @@ public class MainActivity extends Activity {
  }
  android.graphics.drawable.GradientDrawable makeCircle(int color){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(100);return d;}
  void showExposure(){final int[] values={-3,-2,-1,0,1,2,3};String[] names={"-3","-2","-1","0","+1","+2","+3"};new android.app.AlertDialog.Builder(this).setTitle("Compensação de exposição").setSingleChoiceItems(names,exposure+3,(dialog,n)->{exposure=values[n];repeat();dialog.dismiss();}).setNegativeButton("Cancelar",null).show();}
- void updateEisLabel(){runOnUiThread(()->{eisButton.setText(eisAvailable?(eisOn?"EIS ON":"EIS OFF"):"SEM EIS");eisButton.setAlpha(eisAvailable?1f:0.65f);});}
+ String stabilizationLabel(){switch(stabilizationMode){case 1:return "Desligada";case 2:return eisAvailable?"EIS":"EIS indisponível";case 3:return oisAvailable?"OIS":"OIS indisponível";default:return eisAvailable?"Auto · EIS":oisAvailable?"Auto · OIS":"Auto · sem estabilização";}}
+ void showStabilization(){
+ String[] options={"Automática · melhor opção disponível"+(eisAvailable?" (EIS)":oisAvailable?" (OIS)":" (sem suporte)"),"Desligada · sem recorte","Eletrônica EIS"+(eisAvailable?" · disponível":" · não suportada"),"Óptica OIS"+(oisAvailable?" · disponível":" · não suportada")};
+ new android.app.AlertDialog.Builder(this).setTitle("Estabilização de vídeo").setSingleChoiceItems(options,stabilizationMode,(d,n)->{
+  if(n==2&&!eisAvailable){message("EIS não oferecido pela Camera2 nesta lente");return;}
+  if(n==3&&!oisAvailable){message("OIS não oferecido pela Camera2 nesta lente");return;}
+  stabilizationMode=n;updateEisLabel();repeat();d.dismiss();message("Estabilização: "+stabilizationLabel());
+ }).setNeutralButton("Sobre estabilização", (d,n)->new android.app.AlertDialog.Builder(this).setMessage("Auto usa EIS quando disponível e, caso contrário, OIS. Se nenhum estiver disponível, o vídeo não será estabilizado. Estabilização por software após gravar requer processamento adicional e ainda não está implementada.").setPositiveButton("OK",null).show()).setNegativeButton("Fechar",null).show();
+ }
+ void updateEisLabel(){runOnUiThread(()->{eisButton.setText("ESTAB. · "+(stabilizationMode==1?"OFF":stabilizationMode==2?"EIS":stabilizationMode==3?"OIS":"AUTO"));eisButton.setAlpha(1f);});}
  void permissions(){if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.CAMERA,Manifest.permission.RECORD_AUDIO},1);}else open();}
  @Override public void onRequestPermissionsResult(int code,String[] p,int[] g){super.onRequestPermissionsResult(code,p,g);if(code==1){if(g.length==2&&g[0]==0&&g[1]==0)open();else message("Permissões necessárias");}}
  void open(){try{
@@ -93,6 +92,8 @@ public class MainActivity extends Activity {
   Float z=c.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);maxZoom=z==null?1:z;
   int[] modes=c.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES);eisAvailable=false;
   if(modes!=null)for(int m:modes)if(m==CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON)eisAvailable=true;
+  int[] oisModes=c.get(CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION);oisAvailable=false;
+  if(oisModes!=null)for(int m:oisModes)if(m==CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON)oisAvailable=true;
   StreamConfigurationMap map=c.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);Size[] sizes=map==null?null:map.getOutputSizes(MediaRecorder.class);
   size=null;if(sizes!=null){for(Size s:sizes)if(s.getWidth()==1920&&s.getHeight()==1080)size=s;
    if(size==null)for(Size s:sizes)if(s.getWidth()<=1920&&s.getHeight()<=1080&&(size==null||s.getWidth()*s.getHeight()>size.getWidth()*size.getHeight()))size=s;}
@@ -105,7 +106,10 @@ public class MainActivity extends Activity {
  void close(){try{if(session!=null){session.close();session=null;}if(camera!=null){camera.close();camera=null;}if(previewSurface!=null){previewSurface.release();previewSurface=null;}}catch(Exception ignored){}}
  void apply(CaptureRequest.Builder b){b.set(CaptureRequest.CONTROL_AF_MODE,CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO);
   try{CameraCharacteristics ch=manager.getCameraCharacteristics(cameraId);android.util.Range<Integer> range=ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE);if(range!=null)b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION,Math.max(range.getLower(),Math.min(range.getUpper(),exposure)));int[] effects=ch.get(CameraCharacteristics.CONTROL_AVAILABLE_EFFECTS);int desired=effect==1?CaptureRequest.CONTROL_EFFECT_MODE_MONO:effect==2?CaptureRequest.CONTROL_EFFECT_MODE_SEPIA:CaptureRequest.CONTROL_EFFECT_MODE_OFF;if(effects!=null)for(int e:effects)if(e==desired)b.set(CaptureRequest.CONTROL_EFFECT_MODE,desired);if(beauty){int[] nr=ch.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES);if(nr!=null)for(int n:nr)if(n==CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY)b.set(CaptureRequest.NOISE_REDUCTION_MODE,n);}}catch(Exception ignored){}
-  if(eisAvailable)b.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,eisOn?CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON:CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF);
+  boolean useEis=eisAvailable&&(stabilizationMode==0||stabilizationMode==2);
+  boolean useOis=oisAvailable&&(stabilizationMode==3||(stabilizationMode==0&&!eisAvailable));
+  if(eisAvailable)b.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,useEis?CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON:CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF);
+  if(oisAvailable)b.set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,useOis?CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON:CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_OFF);
   try{android.graphics.Rect a=manager.getCameraCharacteristics(cameraId).get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
    if(a!=null&&zoom>1){int w=(int)(a.width()/zoom),h=(int)(a.height()/zoom);b.set(CaptureRequest.SCALER_CROP_REGION,new android.graphics.Rect(a.centerX()-w/2,a.centerY()-h/2,a.centerX()+w/2,a.centerY()+h/2));}}catch(Exception ignored){}
  }
