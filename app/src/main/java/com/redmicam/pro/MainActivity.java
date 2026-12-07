@@ -228,20 +228,21 @@ public class MainActivity extends Activity {
   configure(false);if(valid&&output!=null){final File original=output;if(bokehRecord){final float fx=bokehX,fy=bokehY;Toast.makeText(this,"Processando vídeo com desfoque. Aguarde...",Toast.LENGTH_LONG).show();new Thread(()->{File processed=new File(original.getParentFile(),original.getName().replace(".mp4","_Retrato.mp4"));try{VideoBokehProcessor.process(original,processed,fx,fy);saveToGallery(processed);runOnUiThread(()->Toast.makeText(this,"Vídeo Retrato exportado",Toast.LENGTH_LONG).show());}catch(Exception e){if(processed.exists())processed.delete();saveToGallery(original);runOnUiThread(()->Toast.makeText(this,"Falha no efeito: vídeo original preservado",Toast.LENGTH_LONG).show());return;}saveToGallery(original);}).start();}else saveToGallery(original);}
  }
  void saveToGallery(File file){
+  Uri uri=null;boolean published=false;
   try{
-   ContentValues values=new ContentValues();values.put(MediaStore.Video.Media.DISPLAY_NAME,file.getName());
-   values.put(MediaStore.Video.Media.MIME_TYPE,"video/mp4");
-   values.put(MediaStore.Video.Media.RELATIVE_PATH,Environment.DIRECTORY_MOVIES+"/RedmiCamPro");
-   values.put(MediaStore.Video.Media.IS_PENDING,1);
-   ContentResolver resolver=getContentResolver();Uri uri=resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,values);
-   if(uri==null)throw new Exception("Galeria indisponível");
-   try(FileInputStream input=new FileInputStream(file);OutputStream output=resolver.openOutputStream(uri)){
-    if(output==null)throw new Exception("Falha ao abrir galeria");
-    byte[] buffer=new byte[65536];int n;while((n=input.read(buffer))!=-1)output.write(buffer,0,n);
-   }
-   values.clear();values.put(MediaStore.Video.Media.IS_PENDING,0);resolver.update(uri,values,null,null);
+   if(file==null||!file.isFile()||file.length()<1024)throw new Exception("Arquivo vazio");
+   android.media.MediaMetadataRetriever probe=new android.media.MediaMetadataRetriever();
+   long duration=0;int width=0,height=0;Bitmap cover=null;
+   try{probe.setDataSource(file.getAbsolutePath());String durationText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);duration=durationText==null?0:Long.parseLong(durationText);String widthText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH),heightText=probe.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT);width=widthText==null?0:Integer.parseInt(widthText);height=heightText==null?0:Integer.parseInt(heightText);cover=probe.getFrameAtTime(Math.min(500000L,Math.max(0,duration*500L)),android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);}finally{probe.release();}
+   if(duration<=0||width<=0||height<=0||cover==null)throw new Exception("Vídeo sem quadro de prévia válido");
+   cover.recycle();
+   ContentValues values=new ContentValues();values.put(MediaStore.Video.Media.DISPLAY_NAME,file.getName());values.put(MediaStore.Video.Media.MIME_TYPE,"video/mp4");values.put(MediaStore.Video.Media.RELATIVE_PATH,Environment.DIRECTORY_MOVIES+"/RedmiCamPro");values.put(MediaStore.Video.Media.IS_PENDING,1);values.put(MediaStore.Video.Media.DURATION,duration);values.put(MediaStore.Video.Media.WIDTH,width);values.put(MediaStore.Video.Media.HEIGHT,height);values.put(MediaStore.Video.Media.SIZE,file.length());values.put(MediaStore.Video.Media.DATE_TAKEN,System.currentTimeMillis());
+   ContentResolver resolver=getContentResolver();uri=resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,values);if(uri==null)throw new Exception("Galeria indisponível");
+   try(FileInputStream input=new FileInputStream(file);OutputStream stream=resolver.openOutputStream(uri)){if(stream==null)throw new Exception("Falha ao abrir galeria");byte[] buffer=new byte[65536];int n;while((n=input.read(buffer))!=-1)stream.write(buffer,0,n);}
+   values.clear();values.put(MediaStore.Video.Media.IS_PENDING,0);resolver.update(uri,values,null,null);published=true;
    file.delete();message("Vídeo salvo na Galeria · RedmiCamPro");
-  }catch(Exception e){message("Vídeo salvo no app; erro na galeria: "+e.getMessage());}
+  }catch(Exception e){message("Vídeo preservado no app: "+e.getMessage());}
+  finally{if(!published&&uri!=null)try{getContentResolver().delete(uri,null,null);}catch(Exception ignored){}}
  }
  @Override protected void onPause(){super.onPause();uiHandler.removeCallbacks(thermalCheck);if(recording)stop();close();}
  @Override protected void onResume(){super.onResume();uiHandler.removeCallbacks(thermalCheck);uiHandler.postDelayed(thermalCheck,5000);if(preview!=null&&preview.isAvailable())permissions();}
