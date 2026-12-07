@@ -10,10 +10,10 @@ import android.media.MediaMetadataRetriever;
 import java.io.File;
 import java.nio.ByteBuffer;
 
-/** Experimental offline portrait export. Preserves original file; exports a separate 640px MP4. */
+/** Experimental offline stabilization export. Preserves the original MP4. */
 public final class VideoStabilizer {
  private VideoStabilizer(){}
- public static void process(File source,File target,int mode,int strength)throws Exception{
+ public static void process(File source,File target,int mode,int strength,long[] zoomTimesMs,float[] zoomValues)throws Exception{
   MotionTracker tracker=new MotionTracker(mode,strength);
   MediaMetadataRetriever retriever=new MediaMetadataRetriever();
   MediaExtractor extractor=new MediaExtractor();
@@ -53,7 +53,7 @@ public final class VideoStabilizer {
       if(frame==null){encoder.queueInputBuffer(slot,0,0,pts,MediaCodec.BUFFER_FLAG_END_OF_STREAM);index=frameCount;}
       else{
        Bitmap resized=Bitmap.createScaledBitmap(frame,w,h,true);frame.recycle();
-       Bitmap portrait=tracker.render(resized);resized.recycle();
+       Bitmap portrait=tracker.render(resized,zoomAt(pts/1000L,zoomTimesMs,zoomValues));resized.recycle();
        ByteBuffer buffer=encoder.getInputBuffer(slot);buffer.clear();
        int needed=w*h*3/2;if(buffer.capacity()<needed)throw new Exception("Buffer insuficiente");
        toYuv420(portrait,buffer,w,h);portrait.recycle();
@@ -87,10 +87,18 @@ public final class VideoStabilizer {
   * Damped virtual camera avoids abrupt recentering. Uses a crop margin to hide edges.
   * Optional face weighting uses Android's built-in FaceDetector; no external libraries.
   */
+ private static float zoomAt(long ms,long[] times,float[] values){
+  if(times==null||values==null||times.length==0||times.length!=values.length)return 1f;
+  int i=0;while(i+1<times.length&&times[i+1]<=ms)i++;
+  if(i+1>=times.length)return Math.max(1f,values[i]);
+  long span=times[i+1]-times[i];if(span<=0)return Math.max(1f,values[i]);
+  float t=Math.max(0f,Math.min(1f,(ms-times[i])/(float)span));
+  return Math.max(1f,values[i]+(values[i+1]-values[i])*t);
+ }
  private static final class MotionTracker {
   final int mode;final float gain;int[] previous;int width,height;float cameraX=0,cameraY=0,smoothX=0,smoothY=0;float vx=0,vy=0;
   MotionTracker(int mode,int strength){this.mode=mode;gain=Math.max(0.15f,Math.min(1f,strength/100f));}
-  Bitmap render(Bitmap input){
+  Bitmap render(Bitmap input,float zoom){
    int w=input.getWidth(),h=input.getHeight();int sw=80,sh=Math.max(24,80*h/w);
    Bitmap small=Bitmap.createScaledBitmap(input,sw,sh,true);
    int[] now=new int[sw*sh];small.getPixels(now,0,sw,0,0,sw,sh);small.recycle();
@@ -126,14 +134,19 @@ public final class VideoStabilizer {
     }
    }
    previous=now;width=sw;height=sh;
-   // Dead-zone and capped correction prevent visible jumps when panning.
-   float crop=0.085f+gain*0.045f;
+   // More zoom means a longer virtual-camera response; keep a bounded crop to avoid snapping.
+   float adaptive=Math.min(1f,gain+Math.min(0.45f,Math.max(0f,zoom-1f)*0.15f));
+   float crop=0.085f+adaptive*0.045f;
    float maxX=w*crop,maxY=h*crop;
    float errX=cameraX-smoothX,errY=cameraY-smoothY;
-   vx=vx*0.80f+errX*0.045f;vy=vy*0.80f+errY*0.045f;
+   float inertia=0.80f+adaptive*0.12f;
+   float response=0.045f-adaptive*0.025f;
+   vx=vx*inertia+errX*response;vy=vy*inertia+errY*response;
+   float capX=Math.max(0.6f,w*0.018f),capY=Math.max(0.6f,h*0.018f);
+   vx=Math.max(-capX,Math.min(capX,vx));vy=Math.max(-capY,Math.min(capY,vy));
    smoothX+=vx;smoothY+=vy;
-   float shiftX=Math.max(-maxX,Math.min(maxX,(smoothX-cameraX)*gain));
-   float shiftY=Math.max(-maxY,Math.min(maxY,(smoothY-cameraY)*gain));
+   float shiftX=Math.max(-maxX,Math.min(maxX,(smoothX-cameraX)*adaptive));
+   float shiftY=Math.max(-maxY,Math.min(maxY,(smoothY-cameraY)*adaptive));
    Bitmap result=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
    android.graphics.Canvas canvas=new android.graphics.Canvas(result);
    android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
