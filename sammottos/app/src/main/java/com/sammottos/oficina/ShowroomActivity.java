@@ -1,6 +1,12 @@
 package com.sammottos.oficina;
 
 import android.app.Activity;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Looper;
 import android.os.Bundle;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -18,7 +24,7 @@ import android.util.Log;
 import org.json.JSONArray;
 import java.io.ByteArrayOutputStream;
 
-/** Visual shell. Original quote/rescue/garage implementation remains in MainActivity. */
+/** Unified twelve-screen interface with native Android services. */
 public final class ShowroomActivity extends Activity {
  private WebView web;
  private SharedPreferences prefs;
@@ -74,8 +80,40 @@ public final class ShowroomActivity extends Activity {
   catch(Exception ex) { runOnUiThread(()->Toast.makeText(this,"Não foi possível abrir o aplicativo externo",Toast.LENGTH_LONG).show()); }
  }
  private void evaluate(String js){runOnUiThread(()->web.evaluateJavascript(js,null));}
- private void legacy(String route) {
-  runOnUiThread(()->{Intent i=new Intent(this,MainActivity.class);i.putExtra("route",route);startActivity(i);});
+ private void requestGps(){
+  if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED
+     && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+   requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},2401);
+   return;
+  }
+  try{
+   LocationManager manager=(LocationManager)getSystemService(LOCATION_SERVICE);
+   String provider=manager.isProviderEnabled(LocationManager.GPS_PROVIDER)?LocationManager.GPS_PROVIDER:
+       (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)?LocationManager.NETWORK_PROVIDER:null);
+   if(provider==null){Toast.makeText(this,"Ative a localização do celular ou informe o endereço manualmente",Toast.LENGTH_LONG).show();return;}
+   Location last=manager.getLastKnownLocation(provider);
+   if(last!=null && System.currentTimeMillis()-last.getTime()<120000){applyGps(last);return;}
+   Toast.makeText(this,"Buscando localização GPS...",Toast.LENGTH_SHORT).show();
+   manager.requestSingleUpdate(provider,new LocationListener(){
+    @Override public void onLocationChanged(Location location){applyGps(location);}
+    @Override public void onProviderDisabled(String p){runOnUiThread(()->Toast.makeText(ShowroomActivity.this,"GPS indisponível. Digite seu endereço.",Toast.LENGTH_LONG).show());}
+    @Override public void onStatusChanged(String p,int status,Bundle extras){}
+    @Override public void onProviderEnabled(String p){}
+   },Looper.getMainLooper());
+  }catch(SecurityException e){Toast.makeText(this,"Permissão de localização necessária",Toast.LENGTH_LONG).show();}
+   catch(Exception e){Toast.makeText(this,"Não foi possível obter o GPS. Informe o endereço manualmente.",Toast.LENGTH_LONG).show();}
+ }
+ private void applyGps(Location location){
+  if(location==null)return;
+  String lat=String.format(java.util.Locale.US,"%.6f",location.getLatitude());
+  String lng=String.format(java.util.Locale.US,"%.6f",location.getLongitude());
+  evaluate("fillGps("+lat+","+lng+")");
+ }
+ @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
+  super.onRequestPermissionsResult(code,permissions,grants);
+  if(code==2401){boolean ok=false;for(int g:grants)if(g==PackageManager.PERMISSION_GRANTED)ok=true;
+   if(ok)requestGps();else Toast.makeText(this,"GPS não autorizado. Digite seu endereço manualmente.",Toast.LENGTH_LONG).show();
+  }
  }
  public final class Bridge {
   @JavascriptInterface public void close(){runOnUiThread(()->finish());}
@@ -102,9 +140,7 @@ public final class ShowroomActivity extends Activity {
   @JavascriptInterface public void map(){runOnUiThread(()->open("https://www.google.com/maps/search/?api=1&query="+Uri.encode("Rua Universo, Jardim Universo, Maringá, Paraná, Brasil")));}
   @JavascriptInterface public void call(){runOnUiThread(()->open("tel:+"+PHONE));}
   @JavascriptInterface public void instagram(){runOnUiThread(()->open("https://www.instagram.com/sammottos_/"));}
-  @JavascriptInterface public void original(String route) {
-   if(route!=null && route.matches("quote|rescue|garage|revision|services|parts|location|contact|notifications|settings|about"))legacy(route);
-  }
+  @JavascriptInterface public void gps(){runOnUiThread(()->requestGps());}
   @JavascriptInterface public String logo(){
    try{
     Drawable drawable=getDrawable(R.drawable.sam_mottos_mark);
