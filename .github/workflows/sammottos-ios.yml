@@ -1,0 +1,28 @@
+name: SAM MOTTO'S iOS Build
+on:
+  push:
+    paths:
+      - 'sammottos/ios/**'
+      - '.github/workflows/sammottos-ios.yml'
+  workflow_dispatch:
+jobs:
+  ios-simulator:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: sammottos/ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+      - name: Build for iOS Simulator
+        run: |
+          xcodebuild -project SamMottos.xcodeproj -scheme SamMottos -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO -derivedDataPath build build
+      - name: Package simulator build (not installable on physical iPhone)
+        run: ditto -c -k --sequesterRsrc --keepParent build/Build/Products/Debug-iphonesimulator/SamMottos.app SamMottos-iOS-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SamMottos-iOS-Simulator
+          path: sammottos/ios/SamMottos-iOS-Simulator.zip
