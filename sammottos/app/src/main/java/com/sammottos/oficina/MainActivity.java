@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
  final LinkedHashSet<Integer> chosen=new LinkedHashSet<>();
  TextView estimate;
  LinearLayout quoteControls,quoteProgress; TextView quoteFooter; boolean quoteOpen=false;
- String rescueProblem="",rescueReference="";
+ String rescueProblem="",rescueReference=""; AlertDialog garageDialog;
  static final int LOCATION_REQUEST=204;
  boolean rescuePending=false;
  android.graphics.drawable.GradientDrawable rounded(int color,int stroke,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
@@ -336,10 +336,55 @@ public class MainActivity extends Activity {
   String label=brand.getSelectedItem()+" • "+currentModel()+" • "+value(year);
   try{org.json.JSONArray list=new org.json.JSONArray(prefs.getString("garage","[]"));for(int i=0;i<list.length();i++)if(label.equals(list.optString(i))){toast("Essa moto já está salva");return;}list.put(label);prefs.edit().putString("garage",list.toString()).apply();toast("Moto salva na garagem");}catch(Exception e){toast("Erro ao salvar garagem");}
  }
+ void useSavedBike(String label){
+  String[] parts=label.split(" • ",3);if(parts.length<3)return;
+  for(int i=0;i<brands.length;i++)if(brands[i].equals(parts[0])){brand.setSelection(i);break;}
+  model.post(()->{boolean found=false;String[] current=catalog.get(parts[0]);
+   if(current!=null)for(int i=0;i<current.length;i++)if(current[i].equals(parts[1])){model.setSelection(i);found=true;break;}
+   if(!found){if(current!=null&&current.length>0)model.setSelection(current.length-1);otherModel.setText(parts[1]);}
+   else otherModel.setText("");
+   year.setText(parts[2]);toast("Moto selecionada");
+  });
+ }
+ void removeSavedBike(String label){
+  new AlertDialog.Builder(this).setTitle("Excluir moto?").setMessage(label)
+   .setNegativeButton("Cancelar",null).setPositiveButton("Excluir",(d,w)->{
+    try{org.json.JSONArray old=new org.json.JSONArray(prefs.getString("garage","[]")),next=new org.json.JSONArray();
+     for(int i=0;i<old.length();i++)if(!label.equals(old.optString(i)))next.put(old.optString(i));
+     prefs.edit().putString("garage",next.toString()).apply();toast("Moto excluída");openGarage();
+    }catch(Exception e){toast("Não foi possível excluir a moto");}
+   }).show();
+ }
+ void clearGarage(){
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Limpar toda a garagem?")
+   .setMessage("Todas as motos salvas serão excluídas deste celular.")
+   .setNegativeButton("Cancelar",null).setPositiveButton("Apagar tudo",(d,w)->{
+    prefs.edit().remove("garage").apply();toast("Garagem apagada");
+   }).create();dialog.show();styleRescueDialog(dialog);
+ }
  void openGarage(){
-  try{org.json.JSONArray arr=new org.json.JSONArray(prefs.getString("garage","[]"));if(arr.length()==0){toast("Sua garagem está vazia");return;}
-   String[] options=new String[arr.length()];for(int i=0;i<arr.length();i++)options[i]=arr.getString(i);
-   new AlertDialog.Builder(this).setTitle("Minha garagem • motos salvas").setItems(options,(d,which)->{String[] parts=options[which].split(" • ");if(parts.length<3)return;for(int i=0;i<brands.length;i++)if(brands[i].equals(parts[0]))brand.setSelection(i);model.post(()->{boolean found=false;String[] current=catalog.get(parts[0]);if(current!=null)for(int i=0;i<current.length;i++)if(current[i].equals(parts[1])){model.setSelection(i);found=true;break;}if(!found){if(current!=null)model.setSelection(current.length-1);otherModel.setText(parts[1]);}else otherModel.setText("");year.setText(parts[2]);toast("Moto selecionada");});}).setNeutralButton("Limpar garagem",(d,w)->new AlertDialog.Builder(this).setTitle("Apagar garagem?").setPositiveButton("Apagar",(a,b)->{prefs.edit().remove("garage").apply();toast("Garagem apagada");}).setNegativeButton("Cancelar",null).show()).setNegativeButton("Fechar",null).show();
+  try{
+   org.json.JSONArray arr=new org.json.JSONArray(prefs.getString("garage","[]"));
+   if(arr.length()==0){toast("Sua garagem está vazia");return;}
+   LinearLayout panel=vertical();panel.setPadding(dp(18),dp(12),dp(18),dp(8));panel.setFocusableInTouchMode(true);
+   TextView caption=text("SUAS MOTOS SALVAS",11,ACCENT,true);caption.setLetterSpacing(.12f);panel.addView(caption);
+   ScrollView sc=new ScrollView(this);sc.setVerticalScrollBarEnabled(false);LinearLayout cards=vertical();sc.addView(cards);
+   int count=arr.length();for(int i=0;i<count;i++){
+    final String label=arr.optString(i);
+    LinearLayout card=vertical();card.setPadding(dp(16),dp(13),dp(16),dp(12));card.setBackground(rounded(0xff242a34,0xff454d5a,22));
+    TextView name=text("🏍  "+label,15,WHITE,true);card.addView(name);
+    LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+    TextView use=text("USAR MOTO  ↗",12,ACCENT,true);use.setPadding(dp(9),dp(10),dp(15),dp(8));
+    TextView delete=text("EXCLUIR",12,MUTED,true);delete.setPadding(dp(9),dp(10),dp(5),dp(8));
+    actions.addView(use);actions.addView(delete);card.addView(actions);
+    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(10);cards.addView(card,cp);
+    use.setOnClickListener(v->{useSavedBike(label);if(garageDialog!=null)garageDialog.dismiss();});
+    delete.setOnClickListener(v->{if(garageDialog!=null)garageDialog.dismiss();removeSavedBike(label);});
+   }
+   panel.addView(sc,new LinearLayout.LayoutParams(-1,Math.min(dp(350),count*dp(118))));
+   AlertDialog dialog=new AlertDialog.Builder(this).setTitle("🏍  Minha garagem").setView(panel)
+    .setNeutralButton("Limpar garagem",(d,w)->clearGarage()).setNegativeButton("Fechar",null).create();
+   garageDialog=dialog;dialog.show();styleRescueDialog(dialog);panel.requestFocus();
   }catch(Exception e){toast("Não foi possível abrir a garagem");}
  }
  void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
