@@ -219,26 +219,50 @@ public class MainActivity extends Activity {
    .setNeutralButton("Informar endereço",(d,w)->rescueAddressDialog())
    .setNegativeButton("Cancelar",null).show();
  }
+ void styleRescueDialog(AlertDialog dialog){
+  if(dialog.getWindow()==null)return;
+  dialog.getWindow().setBackgroundDrawable(rounded(0xff171b23,0xff484e5c,30));
+  dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN|WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+  int width=getResources().getDisplayMetrics().widthPixels-dp(32);
+  dialog.getWindow().setLayout(width,WindowManager.LayoutParams.WRAP_CONTENT);
+  int[] ids={android.R.id.button1,android.R.id.button2,android.R.id.button3};
+  for(int id:ids){View v=dialog.findViewById(id);if(v instanceof Button){Button button=(Button)v;button.setTextColor(id==android.R.id.button1?0xffff737b:0xffc8cbd3);button.setAllCaps(false);button.setTextSize(13);}}
+ }
+ EditText rescueInput(String hint){
+  EditText input=new EditText(this);input.setHint(hint);input.setTextColor(WHITE);input.setHintTextColor(0xff9ea6b4);
+  input.setTextSize(14);input.setSingleLine(true);input.setPadding(dp(14),dp(13),dp(14),dp(13));
+  input.setBackground(rounded(0xff242a34,0xff4b5362,18));input.setSelectAllOnFocus(false);
+  return input;
+ }
  void rescueGpsDialog(){
-  LinearLayout fields=vertical();fields.setPadding(dp(22),dp(6),dp(22),0);
-  EditText issue=new EditText(this);issue.setHint("O que aconteceu com a moto?");issue.setSingleLine(false);fields.addView(issue);
-  EditText reference=new EditText(this);reference.setHint("Ponto de referência (opcional)");reference.setSingleLine(false);fields.addView(reference);
-  new AlertDialog.Builder(this).setTitle("Dados do resgate").setMessage("Vamos adicionar essas informações à localização GPS.")
-   .setView(fields).setNegativeButton("Cancelar",null).setPositiveButton("Obter localização",(d,w)->{
+  LinearLayout fields=vertical();fields.setPadding(dp(20),dp(12),dp(20),dp(12));fields.setFocusableInTouchMode(true);
+  TextView label=text("O QUE ACONTECEU?",11,ACCENT,true);fields.addView(label);
+  EditText issue=rescueInput("Ex.: moto não liga, pneu furado");fields.addView(issue,new LinearLayout.LayoutParams(-1,dp(54)));
+  space(fields,14);
+  fields.addView(text("PONTO DE REFERÊNCIA",11,ACCENT,true));
+  EditText reference=rescueInput("Ex.: próximo ao posto");fields.addView(reference,new LinearLayout.LayoutParams(-1,dp(54)));
+  space(fields,9);
+  fields.addView(text("Sua localização será incluída no WhatsApp somente após sua autorização.",12,MUTED,false));
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("🆘  Solicitar resgate")
+   .setView(fields).setNegativeButton("Cancelar",null).setPositiveButton("Continuar com GPS",(d,w)->{
     rescueProblem=issue.getText().toString().trim();rescueReference=reference.getText().toString().trim();locateRescue();
-   }).show();
+   }).create();
+  dialog.getWindow();dialog.show();styleRescueDialog(dialog);fields.requestFocus();
  }
  void rescueAddressDialog(){
-  LinearLayout fields=vertical();fields.setPadding(dp(22),dp(8),dp(22),0);
-  EditText address=new EditText(this);address.setHint("Rua, número, bairro ou ponto de referência");address.setSingleLine(false);fields.addView(address);
-  EditText issue=new EditText(this);issue.setHint("O que aconteceu com a moto?");issue.setSingleLine(false);fields.addView(issue);
-  new AlertDialog.Builder(this).setTitle("Onde está sua moto?").setView(fields).setNegativeButton("Cancelar",null)
+  LinearLayout fields=vertical();fields.setPadding(dp(20),dp(12),dp(20),dp(12));fields.setFocusableInTouchMode(true);
+  fields.addView(text("ONDE ESTÁ SUA MOTO?",11,ACCENT,true));
+  EditText address=rescueInput("Rua, bairro ou ponto de referência");fields.addView(address,new LinearLayout.LayoutParams(-1,dp(54)));
+  space(fields,dp(14));fields.addView(text("QUAL O PROBLEMA?",11,ACCENT,true));
+  EditText issue=rescueInput("Ex.: moto parou de funcionar");fields.addView(issue,new LinearLayout.LayoutParams(-1,dp(54)));
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("📍  Informar endereço").setView(fields).setNegativeButton("Cancelar",null)
    .setPositiveButton("Abrir WhatsApp",(d,w)->{
-    String a=address.getText().toString().trim(),problem=issue.getText().toString().trim();
-    String msg="🆘 *RESGATE — SAM MOTTO'S*\n\n📍 *Endereço:* "+(a.isEmpty()?"Vou informar pelo WhatsApp":a)+"\n🔧 *Problema:* "+(problem.isEmpty()?"A informar":problem)+"\n\nPor favor, confirme a disponibilidade do resgate.";
+    String addr=address.getText().toString().trim(),problem=issue.getText().toString().trim();
+    String msg="🆘 *RESGATE — SAM MOTTO'S*\\n\\n📍 *Endereço:* "+(addr.isEmpty()?"Vou informar pelo WhatsApp":addr)+"\\n🔧 *Problema:* "+(problem.isEmpty()?"A informar":problem)+"\\n\\nPor favor, confirme a disponibilidade do resgate.";
     try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+SHOP_WHATSAPP+"?text="+Uri.encode(msg))));}
     catch(Exception e){toast("Não foi possível abrir o WhatsApp.");}
-   }).show();
+   }).create();
+  dialog.show();styleRescueDialog(dialog);fields.requestFocus();
  }
  void locateRescue(){
   if(android.os.Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED&&checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
