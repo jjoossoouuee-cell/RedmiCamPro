@@ -13,6 +13,7 @@ import java.util.*;
 import java.text.NumberFormat;
 
 public class MainActivity extends Activity {
+ static final String SHOP_WHATSAPP="5544998140508";
  final int BG=0xff08090d,PANEL=0xff17191f,ORANGE=0xffed3045,WHITE=0xfff7f7f9,MUTED=0xffa3a9b5;
  final String[] brands={"Selecione a marca","Honda","Yamaha","Suzuki","Haojue","Shineray","Royal Enfield","BMW","Outra"};
  final String[] models={"Selecione o modelo","CG 160 Fan","CG 160 Titan","Bros 160","Biz 125","Pop 110i","XRE 300","CB 300F","Fazer 150","Factor 150","FZ25","Lander 250","Crosser 150","Neo 125","Outro modelo"};
@@ -138,7 +139,7 @@ public class MainActivity extends Activity {
   if(brand.getSelectedItemPosition()==0||(model.getSelectedItemPosition()==0&&value(otherModel).isEmpty())||value(year).isEmpty()){toast("Informe marca, modelo e ano da moto");return;}
   if(chosen.isEmpty()&&selectedComponents.isEmpty()&&value(description).isEmpty()){toast("Selecione ou descreva o problema");return;}
   if(value(customer).isEmpty()||value(phone).replaceAll("\\D","").length()<10){toast("Informe nome e WhatsApp com DDD");return;}
-  String number=prefs.getString("whatsapp","");if(!number.matches("55\\d{10,11}")){new AlertDialog.Builder(this).setTitle("Configure o WhatsApp da oficina").setMessage("O proprietário precisa configurar o número comercial antes de receber pedidos.").setPositiveButton("Configurar",(d,w)->showSettings()).setNegativeButton("Cancelar",null).show();return;}
+  String number=prefs.getString("whatsapp",SHOP_WHATSAPP);if(!number.matches("55\\d{10,11}")){new AlertDialog.Builder(this).setTitle("Configure o WhatsApp da oficina").setMessage("O proprietário precisa configurar o número comercial antes de receber pedidos.").setPositiveButton("Configurar",(d,w)->showSettings()).setNegativeButton("Cancelar",null).show();return;}
   try{Intent intent=new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+number+"?text="+Uri.encode(quote())));startActivity(intent);}catch(Exception e){toast("Não foi possível abrir o WhatsApp: "+e.getMessage());}
  }
  void showSettings(){
