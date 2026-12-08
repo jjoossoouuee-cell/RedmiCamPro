@@ -184,6 +184,12 @@ option{background:#161719;color:#fff}
 .home-trust-items span::first-letter{color:#f14c62}
 @media(max-height:730px){.home-page{gap:9px}.home-page .home-top-compact{height:145px}.home-page .home-message{min-height:106px}.home-trust{min-height:72px}}
 
+
+/* Align the red line under the logo tightly with the revision card */
+.home-page .home-top-compact .workshop:before{top:auto;bottom:0;height:3px;background:linear-gradient(90deg,#e31b35 0%,#ff344b 38%,#ff344b 62%,#e31b35 100%);box-shadow:0 0 10px rgba(239,25,52,.8)}
+.home-page .home-top-compact{margin-bottom:-9px}
+.home-page .rev-banner{margin-top:0}
+
 </style></head>
 <body><div id="app"><header id="header"></header><main id="content" role="main"></main><nav id="nav"></nav></div><aside id="drawer" class="drawer" onclick="closeDrawer()"><div class="drawer-pane" onclick="event.stopPropagation()"><div class="caps">SAM MOTTO'S • MENU</div><div class="accentline"></div><div id="drawer-links"></div></div></aside>
 <script>
