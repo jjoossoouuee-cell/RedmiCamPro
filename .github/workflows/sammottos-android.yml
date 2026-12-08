@@ -21,8 +21,8 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - run: gradle :app:assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/SAM-MOTTOS.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/SAM-MOTTOS-VISUAL-2.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SAM-MOTTOS-APK
+          name: SAM-MOTTOS-VISUAL-2.0
           path: sammottos/app/build/outputs/apk/debug/SAM-MOTTOS.apk
