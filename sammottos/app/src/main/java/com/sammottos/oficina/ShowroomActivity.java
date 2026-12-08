@@ -1,28 +1,88 @@
 package com.sammottos.oficina;
-import android.app.*;
+
+import android.app.Activity;
 import android.os.Bundle;
-import android.content.*;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
-import android.webkit.*;
-import android.view.*;
-import android.widget.*;
-import org.json.*;
-public class ShowroomActivity extends Activity {
- WebView web;
- android.content.SharedPreferences prefs;
- final String phone="5544998140508";
- @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("sam_showroom",MODE_PRIVATE);getWindow().setStatusBarColor(0xff050505);getWindow().setNavigationBarColor(0xff050505);web=new WebView(this);web.setBackgroundColor(0xff050505);web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setAllowFileAccess(true);web.addJavascriptInterface(new Bridge(),"Sam");web.setWebViewClient(new WebViewClient());setContentView(web);web.loadUrl("file:///android_asset/showroom.html");}
- void run(String js){runOnUiThread(()->web.evaluateJavascript(js,null));}
- void open(String url){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(Exception e){run("alert('Não foi possível abrir o aplicativo.');");}}
- void whatsapp(String msg){open("https://wa.me/"+phone+"?text="+Uri.encode(msg));}
- class Bridge{
-  @JavascriptInterface public String load(String key){return prefs.getString(key,"");}
-  @JavascriptInterface public void save(String key,String val){prefs.edit().putString(key,val).apply();}
-  @JavascriptInterface public void whatsapp(String msg){runOnUiThread(()->ShowroomActivity.this.whatsapp(msg));}
-  @JavascriptInterface public void map(){runOnUiThread(()->open("https://www.google.com/maps/search/?api=1&query="+Uri.encode("Rua Universo, Jardim Universo, Maringá PR")));}
-  @JavascriptInterface public void call(){runOnUiThread(()->open("tel:+"+phone));}
-  @JavascriptInterface public void nativeRescue(){runOnUiThread(()->{Intent i=new Intent(ShowroomActivity.this,MainActivity.class);i.putExtra("open_rescue",true);startActivity(i);});}
-  @JavascriptInterface public void notifyUser(String msg){runOnUiThread(()->Toast.makeText(ShowroomActivity.this,msg,Toast.LENGTH_SHORT).show());}
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
+import android.view.View;
+import android.widget.Toast;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
+import android.util.Base64;
+import org.json.JSONArray;
+import java.io.ByteArrayOutputStream;
+
+/** Visual shell. Original quote/rescue/garage implementation remains in MainActivity. */
+public final class ShowroomActivity extends Activity {
+ private WebView web;
+ private SharedPreferences prefs;
+ private static final String PHONE = "5544998140508";
+
+ @Override public void onCreate(Bundle state) {
+  super.onCreate(state);
+  prefs=getSharedPreferences("sam_mottos",MODE_PRIVATE);
+  getWindow().setStatusBarColor(0xff07080a);
+  getWindow().setNavigationBarColor(0xff07080a);
+  getWindow().getDecorView().setSystemUiVisibility(0);
+  web=new WebView(this);
+  web.setBackgroundColor(0xff07080a);
+  web.getSettings().setJavaScriptEnabled(true);
+  web.getSettings().setDomStorageEnabled(true);
+  web.getSettings().setAllowFileAccess(true);
+  web.addJavascriptInterface(new Bridge(),"Sam");
+  web.setWebViewClient(new WebViewClient());
+  setContentView(web);
+  String start=getIntent().getStringExtra("page");
+  if(start==null||!start.matches("[a-z]{2,20}"))start="home";
+  web.loadUrl("file:///android_asset/showroom.html?page="+start);
  }
- @Override public void onBackPressed(){web.evaluateJavascript("backPage()",null);}
+ private void open(String url) {
+  try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url))); }
+  catch(Exception ex) { runOnUiThread(()->Toast.makeText(this,"Não foi possível abrir o aplicativo externo",Toast.LENGTH_LONG).show()); }
+ }
+ private void evaluate(String js){runOnUiThread(()->web.evaluateJavascript(js,null));}
+ private void legacy(String route) {
+  runOnUiThread(()->{Intent i=new Intent(this,MainActivity.class);i.putExtra("route",route);startActivity(i);});
+ }
+ public final class Bridge {
+  @JavascriptInterface public String load(String key){return prefs.getString("samui_"+key,"");}
+  @JavascriptInterface public void save(String key,String value){prefs.edit().putString("samui_"+key,value).apply();}
+  @JavascriptInterface public String garage(){return prefs.getString("garage","[]");}
+  @JavascriptInterface public boolean addGarage(String label) {
+   try {JSONArray old=new JSONArray(prefs.getString("garage","[]"));for(int i=0;i<old.length();i++)if(label.equals(old.optString(i)))return false;old.put(label);prefs.edit().putString("garage",old.toString()).apply();return true;}
+   catch(Exception e){return false;}
+  }
+  @JavascriptInterface public void removeGarage(String label) {
+   try{JSONArray old=new JSONArray(prefs.getString("garage","[]")),next=new JSONArray();for(int i=0;i<old.length();i++)if(!label.equals(old.optString(i)))next.put(old.optString(i));prefs.edit().putString("garage",next.toString()).apply();}catch(Exception ignored){}
+  }
+  @JavascriptInterface public void whatsapp(String msg){runOnUiThread(()->open("https://wa.me/"+PHONE+"?text="+Uri.encode(msg)));}
+  @JavascriptInterface public void whatsappSimple(){runOnUiThread(()->open("https://wa.me/"+PHONE));}
+  @JavascriptInterface public void map(){runOnUiThread(()->open("https://www.google.com/maps/search/?api=1&query="+Uri.encode("Rua Universo, Jardim Universo, Maringá, Paraná, Brasil")));}
+  @JavascriptInterface public void call(){runOnUiThread(()->open("tel:+"+PHONE));}
+  @JavascriptInterface public void instagram(){runOnUiThread(()->open("https://www.instagram.com/sammottos_/"));}
+  @JavascriptInterface public void original(String route) {
+   if(route!=null && route.matches("quote|rescue|garage|revision|services|parts|location|contact|notifications|settings|about"))legacy(route);
+  }
+  @JavascriptInterface public String logo(){
+   try{
+    Drawable drawable=getDrawable(R.drawable.sam_mottos_mark);
+    Bitmap bitmap=Bitmap.createBitmap(320,240,Bitmap.Config.ARGB_8888);
+    Canvas canvas=new Canvas(bitmap);drawable.setBounds(0,0,320,240);drawable.draw(canvas);
+    ByteArrayOutputStream os=new ByteArrayOutputStream();
+    bitmap.compress(Bitmap.CompressFormat.PNG,100,os);
+    String value=Base64.encodeToString(os.toByteArray(),Base64.NO_WRAP);
+    os.close();bitmap.recycle();return value;
+   }catch(Exception e){return "";}
+  }
+  @JavascriptInterface public void toast(String message){runOnUiThread(()->Toast.makeText(ShowroomActivity.this,message,Toast.LENGTH_SHORT).show());}
+ }
+ @Override public void onBackPressed(){
+  evaluate("window.samBack ? window.samBack() : history.back();");
+ }
+ @Override protected void onDestroy(){if(web!=null){web.destroy();web=null;}super.onDestroy();}
 }
