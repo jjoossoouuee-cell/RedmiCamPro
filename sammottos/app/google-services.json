@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "476540012553",
+    "project_id": "sam-motos",
+    "storage_bucket": "sam-motos.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:476540012553:android:3db78088131a041c1090d8",
+        "android_client_info": {
+          "package_name": "com.sammottos.oficina"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDB2GpQ3vNQ5iSqtepL1WUXENDe0I9LhFI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
