@@ -156,6 +156,18 @@ option{background:#161719;color:#fff}
 @keyframes samBrandReveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.home-top .mark .gear img,.home-top .mark .brand{animation:none}.home-action,.shortcut,.rev-banner{transition:none}}
 
+
+/* Premium compact workshop shortcuts: presentation only */
+.shortcuts{gap:8px;margin-bottom:12px}
+.shortcuts .shortcut{position:relative;isolation:isolate;min-width:0;min-height:83px;padding:11px 3px 9px;gap:8px;overflow:hidden;border-radius:13px;border:1px solid #676c76;border-top-color:#b7bdc7;border-bottom-color:#393d45;background:radial-gradient(ellipse 95% 55% at 50% -8%,rgba(241,244,250,.17),transparent 80%),repeating-linear-gradient(165deg,rgba(255,255,255,.019) 0 1px,transparent 1px 6px),linear-gradient(155deg,#30343b 0%,#191c22 44%,#0a0b0f 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -9px 15px rgba(0,0,0,.24),0 4px 9px rgba(0,0,0,.22);color:#f2f4f7;font-size:10px;font-weight:650;letter-spacing:.05px;line-height:1.15;text-shadow:0 1px 3px #000;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+.shortcuts .shortcut:before{content:"";position:absolute;top:0;left:16%;right:16%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.62),transparent);pointer-events:none}
+.shortcuts .shortcut:after{content:"";position:absolute;bottom:0;left:23%;right:23%;height:2px;background:linear-gradient(90deg,transparent,rgba(235,38,65,.82),transparent);box-shadow:0 -1px 9px rgba(237,31,59,.34);pointer-events:none}
+.shortcuts .shortcut .svg{width:28px;height:28px;flex:none;color:#e7ebf0;filter:drop-shadow(0 2px 2px #000)}
+.shortcuts .shortcut:nth-child(4) .svg{color:#ff5269;filter:drop-shadow(0 0 7px rgba(240,35,64,.3))}
+.shortcuts .shortcut:active{transform:scale(.96);border-color:#fa7185;box-shadow:inset 0 0 22px rgba(229,29,55,.22),0 0 12px rgba(229,29,55,.18)}
+@media(max-width:360px){.shortcuts{gap:5px}.shortcuts .shortcut{font-size:9px;min-height:78px;padding-left:1px;padding-right:1px}.shortcuts .shortcut .svg{width:25px;height:25px}}
+@media(prefers-reduced-motion:reduce){.shortcuts .shortcut{transition:none}}
+
 </style></head>
 <body><div id="app"><header id="header"></header><main id="content" role="main"></main><nav id="nav"></nav></div><aside id="drawer" class="drawer" onclick="closeDrawer()"><div class="drawer-pane" onclick="event.stopPropagation()"><div class="caps">SAM MOTTO'S • MENU</div><div class="accentline"></div><div id="drawer-links"></div></div></aside>
 <script>
