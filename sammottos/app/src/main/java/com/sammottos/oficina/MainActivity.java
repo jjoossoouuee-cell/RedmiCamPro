@@ -177,7 +177,7 @@ public class MainActivity extends Activity {
   rescueTile.setOnClickListener(v->requestRescue());rescueTile.setOnTouchListener((v,e)->tileTouch(v,e));
   LinearLayout shortcuts=new LinearLayout(this);shortcuts.setOrientation(LinearLayout.HORIZONTAL);
   String[] shortcutSymbols={"◇","⚒","▤","⌖"};String[] shortcutLabels={"Minha Moto","Serviços","Orçamento","Localização"};
-  Runnable[] shortcutActions={this::openGarage,this::openQuote,this::openQuote,this::openWorkshopMap};
+  Runnable[] shortcutActions={this::openGarage,this::openServicesMenu,this::openQuote,this::openWorkshopMap};
   for(int i=0;i<4;i++){LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(91),1);if(i<3)sp.rightMargin=dp(7);shortcuts.addView(shortcut(shortcutSymbols[i],shortcutLabels[i],shortcutActions[i]),sp);}
   LinearLayout.LayoutParams shortcutsLp=new LinearLayout.LayoutParams(-1,-2);shortcutsLp.bottomMargin=dp(16);contentBox.addView(shortcuts,shortcutsLp);
   LinearLayout reviewBanner=new LinearLayout(this);reviewBanner.setGravity(Gravity.CENTER_VERTICAL);reviewBanner.setPadding(dp(17),dp(12),dp(13),dp(12));
@@ -290,6 +290,23 @@ public class MainActivity extends Activity {
   }).setNegativeButton("CANCELAR",null).create();
   dialog.setOnShowListener(d->{if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawable(rounded(0xff151619,0xff9c2734,18));dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels-dp(28),-2);}});
   dialog.show();
+ }
+ void openServicesMenu(){
+  final String[] names={"Revisão completa","Motor e cabeçote","Troca de óleo e filtro","Freios","Sistema elétrico","Suspensão","Transmissão e relação","Outros serviços"};
+  final String[] details={"Checklist de segurança pré-selecionado","Diagnóstico e manutenção","Lubrificação e substituição de filtro","Pastilhas, lonas e fluido","Bateria, fiação e iluminação","Amortecedores e direção","Câmbio, embreagem e relação","Avaliação personalizada"};
+  LinearLayout panel=vertical();panel.setPadding(dp(14),dp(8),dp(14),dp(8));
+  ScrollView scroll=new ScrollView(this);LinearLayout list=vertical();scroll.addView(list);
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("SERVIÇOS").setView(panel).setNegativeButton("FECHAR",null).create();
+  for(int i=0;i<names.length;i++){final int index=i;LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setPadding(dp(15),dp(9),dp(12),dp(9));line.setBackground(rounded(0xff202124,0xff494b50,14));LinearLayout copy=vertical();copy.addView(text(names[i],15,WHITE,true));copy.addView(text(details[i],12,MUTED,false));line.addView(copy,new LinearLayout.LayoutParams(0,-2,1));line.addView(text("›",25,ACCENT,true));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);list.addView(line,lp);line.setOnClickListener(v->{dialog.dismiss();if(index==0)openRevisionChecklist();else{openQuote();toast("Selecione o serviço: "+names[index]);}});}
+  panel.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(dp(540),getResources().getDisplayMetrics().heightPixels*2/3)));dialog.show();styleRescueDialog(dialog);
+ }
+ void openContactMenu(){
+  String[] labels={"WhatsApp da oficina","Ligar para a oficina","Localização no mapa","Instagram oficial"};
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("CONTATO • SAM MOTTO'S").setItems(labels,(d,which)->{
+   if(which==0){try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+SHOP_WHATSAPP)));}catch(Exception e){toast("Não foi possível abrir o WhatsApp.");}}
+   else if(which==1){try{startActivity(new Intent(Intent.ACTION_DIAL,Uri.parse("tel:+"+SHOP_WHATSAPP)));}catch(Exception e){toast("Não foi possível abrir o discador.");}}
+   else if(which==2)openWorkshopMap();else openInstagram();
+  }).setNegativeButton("FECHAR",null).create();dialog.show();styleRescueDialog(dialog);
  }
  void openQuote(){
   quoteOpen=true;quoteProgress.setVisibility(View.VISIBLE);stageHost.setVisibility(View.VISIBLE);quoteControls.setVisibility(View.VISIBLE);quoteFooter.setVisibility(View.VISIBLE);bottomNav.setVisibility(View.VISIBLE);
