@@ -89,7 +89,11 @@ public class MainActivity extends Activity {
   int logoId=getResources().getIdentifier("sam_mottos_logo","drawable",getPackageName());
   if(logoId!=0)logo.setImageResource(logoId);else logo.setImageResource(R.drawable.sam_mottos_mark);
   LinearLayout.LayoutParams logoLp=new LinearLayout.LayoutParams(-1,dp(175));top.addView(logo,logoLp);
-  TextView brandTitle=text("SAM MOTTO'S",30,WHITE,true);brandTitle.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));brandTitle.setLetterSpacing(.045f);brandTitle.setGravity(Gravity.CENTER);top.addView(brandTitle);
+  TextView brandTitle=text("SAM MOTTO'S",32,WHITE,true);brandTitle.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));brandTitle.setLetterSpacing(-.025f);brandTitle.setGravity(Gravity.CENTER);
+  android.text.SpannableString chromeName=new android.text.SpannableString("SAM MOTTO'S");
+  chromeName.setSpan(new android.text.style.ForegroundColorSpan(0xffff303b),0,3,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+  chromeName.setSpan(new android.text.style.ForegroundColorSpan(0xffdce1e8),4,11,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+  brandTitle.setText(chromeName);brandTitle.setShadowLayer(dp(5),0,dp(2),0xff66181d);top.addView(brandTitle);
   TextView descriptor=text("OFICINA DE MOTOS  •  RESGATE",11,ACCENT,true);descriptor.setGravity(Gravity.CENTER);descriptor.setLetterSpacing(.16f);top.addView(descriptor);
   contentBox.addView(top);
   LinearLayout hero=vertical();hero.setPadding(dp(25),dp(25),dp(25),dp(27));
