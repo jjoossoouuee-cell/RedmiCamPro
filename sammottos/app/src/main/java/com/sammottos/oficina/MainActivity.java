@@ -176,12 +176,14 @@ public class MainActivity extends Activity {
   brandTitle.setText(chromeName);brandTitle.setShadowLayer(dp(4),0,dp(2),0xff66181d);top.addView(brandTitle);
   brandTitle.setOnClickListener(v->openInstagram());
   TextView descriptor=text("MECÂNICA  •  PERFORMANCE  •  RESGATE",10,ACCENT,true);descriptor.setGravity(Gravity.CENTER);descriptor.setLetterSpacing(.12f);top.addView(descriptor);
+  TextView versionStamp=text("VISUAL 2.0  •  SAM MOTTO'S",9,0xff92959c,true);versionStamp.setGravity(Gravity.CENTER);versionStamp.setLetterSpacing(.09f);top.addView(versionStamp);
   FrameLayout wrenchMark=new FrameLayout(this);
   TextView wrenchLeft=text("🔧",23,0xffd5d9e0,true);wrenchLeft.setGravity(Gravity.CENTER);wrenchLeft.setRotation(-42f);
   TextView wrenchRight=text("🔧",23,0xffd5d9e0,true);wrenchRight.setGravity(Gravity.CENTER);wrenchRight.setRotation(42f);wrenchRight.setScaleX(-1f);
   FrameLayout.LayoutParams wrenchLp=new FrameLayout.LayoutParams(dp(40),dp(34),Gravity.CENTER);
   wrenchMark.addView(wrenchLeft,wrenchLp);wrenchMark.addView(wrenchRight,new FrameLayout.LayoutParams(dp(45),dp(42),Gravity.CENTER));
   LinearLayout.LayoutParams wrenchRow=new LinearLayout.LayoutParams(-1,dp(34));wrenchRow.topMargin=dp(3);top.addView(wrenchMark,wrenchRow);
+  View redRule=new View(this);redRule.setBackgroundColor(0xffe40021);LinearLayout.LayoutParams redRuleLp=new LinearLayout.LayoutParams(dp(126),dp(2));redRuleLp.topMargin=dp(4);top.addView(redRule,redRuleLp);
   LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.bottomMargin=dp(10);contentBox.addView(top,topLp);
   FrameLayout heroFrame=new FrameLayout(this);heroFrame.setBackground(neonPanel(20));heroFrame.setClipToOutline(true);
   heroFrame.addView(new WorkshopArt(1),new FrameLayout.LayoutParams(-1,-1));
