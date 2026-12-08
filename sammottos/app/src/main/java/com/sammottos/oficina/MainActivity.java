@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
  final String[] models={"Selecione o modelo","CG 160 Fan","CG 160 Titan","Bros 160","Biz 125","Pop 110i","XRE 300","CB 300F","Fazer 150","Factor 150","FZ25","Lander 250","Crosser 150","Neo 125","Outro modelo"};
  final Map<String,String[]> catalog=new LinkedHashMap<>();
  void initCatalog(){catalog.put("Honda",new String[]{"Selecione o modelo","Bros 160","XRE 300","CG 160 Fan","CG 160 Titan","CG 160 Start","Biz 125","Pop 110i","CB 300F","Outro modelo"});catalog.put("Yamaha",new String[]{"Selecione o modelo","Fazer 150","Fazer 250","Factor 150","Lander 250","Crosser 150","Neo 125","Outro modelo"});catalog.put("Suzuki",new String[]{"Selecione o modelo","Outro modelo"});catalog.put("Haojue",new String[]{"Selecione o modelo","Outro modelo"});catalog.put("Shineray",new String[]{"Selecione o modelo","Outro modelo"});catalog.put("Royal Enfield",new String[]{"Selecione o modelo","Outro modelo"});catalog.put("BMW",new String[]{"Selecione o modelo","Outro modelo"});catalog.put("Outra",new String[]{"Selecione o modelo","Outro modelo"});}
- void updateModels(){String brandName=String.valueOf(brand.getSelectedItem());String[] options=catalog.containsKey(brandName)?catalog.get(brandName):new String[]{"Selecione a marca primeiro"};ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,options);model.setAdapter(a);}
+ void updateModels(){String brandName=String.valueOf(brand.getSelectedItem());String[] options=catalog.containsKey(brandName)?catalog.get(brandName):new String[]{"Selecione a marca primeiro"};model.setAdapter(spinnerAdapter(options));}
  String currentModel(){return value(otherModel).isEmpty()?String.valueOf(model.getSelectedItem()):value(otherModel);}
  final String[] issues={"Dificuldade para ligar","Motor falhando","Freio com problema","Troca de óleo","Relação / corrente","Problema elétrico","Barulho no motor","Revisão geral","Vazamento","Outro problema"};
  final String[] keys={"partida","falha","freio","oleo","corrente","eletrica","barulho","revisao","vazamento","outro"};
@@ -64,7 +64,47 @@ public class MainActivity extends Activity {
  void space(LinearLayout l,int n){View v=new View(this);l.addView(v,new LinearLayout.LayoutParams(1,dp(n)));}
  void title(String s){TextView t=text(s,19,WHITE,true);t.setLetterSpacing(.015f);contentBox.addView(t);space(contentBox,7);}
  EditText edit(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(WHITE);e.setHintTextColor(MUTED);e.setTextSize(15);e.setPadding(dp(16),dp(10),dp(16),dp(10));e.setBackground(rounded(0xff202733,0xff4a5363,14));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,dp(48));ep.bottomMargin=dp(10);contentBox.addView(e,ep);return e;}
- Spinner spinner(String[] values){Spinner sp=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,values);sp.setAdapter(adapter);sp.setPadding(dp(12),0,dp(8),0);sp.setBackground(rounded(0xff202733,0xff4a5363,14));LinearLayout.LayoutParams spl=new LinearLayout.LayoutParams(-1,dp(48));spl.bottomMargin=dp(10);contentBox.addView(sp,spl);return sp;}
+ ArrayAdapter<String> spinnerAdapter(String[] values){
+  ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,values){
+   @Override public View getView(int position,View convertView,android.view.ViewGroup parent){
+    TextView row=(TextView)super.getView(position,convertView,parent);
+    row.setTextColor(WHITE);row.setTextSize(15);row.setSingleLine(true);
+    row.setEllipsize(android.text.TextUtils.TruncateAt.END);row.setGravity(Gravity.CENTER_VERTICAL);
+    row.setPadding(dp(10),0,dp(12),0);return row;
+   }
+  };
+  adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);return adapter;
+ }
+ void showPicker(Spinner sp,String title){
+  if(sp.getAdapter()==null)return;
+  android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);
+  if(keyboard!=null)keyboard.hideSoftInputFromWindow(sp.getWindowToken(),0);
+  sp.clearFocus();
+  int count=sp.getAdapter().getCount();String[] items=new String[count];
+  for(int i=0;i<count;i++)items[i]=String.valueOf(sp.getAdapter().getItem(i));
+  AlertDialog dialog=new AlertDialog.Builder(this,AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+   .setTitle(title).setSingleChoiceItems(items,sp.getSelectedItemPosition(),(d,which)->{
+    sp.setSelection(which);d.dismiss();
+   }).setNegativeButton("CANCELAR",(d,w)->d.dismiss()).create();
+  dialog.setOnShowListener(d->{
+   if(dialog.getWindow()!=null)dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+   if(dialog.getListView()!=null){dialog.getListView().setDividerHeight(dp(1));dialog.getListView().setBackgroundColor(0xff171d27);}
+  });
+  dialog.show();
+ }
+ Spinner spinner(String[] values){
+  Spinner sp=new Spinner(this);sp.setAdapter(spinnerAdapter(values));sp.setFocusable(false);
+  sp.setPadding(dp(12),0,dp(8),0);sp.setBackground(rounded(0xff202733,0xff4a5363,14));
+  LinearLayout.LayoutParams spl=new LinearLayout.LayoutParams(-1,dp(52));spl.bottomMargin=dp(10);contentBox.addView(sp,spl);
+  sp.setOnTouchListener((v,e)->{
+   if(e.getAction()==MotionEvent.ACTION_UP){
+    String title=sp==brand?"SELECIONE A MARCA":sp==model?"SELECIONE O MODELO":"PREFERÊNCIA DE HORÁRIO";
+    showPicker(sp,title);v.performClick();
+   }
+   return true;
+  });
+  return sp;
+ }
  Button button(String label,Runnable click){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(WHITE);b.setTextSize(14);b.setLetterSpacing(.035f);b.setTypeface(null,Typeface.BOLD);android.graphics.drawable.GradientDrawable primary=gradient(new int[]{0xffff4557,0xffbb172c},18);android.graphics.drawable.RippleDrawable ripple=new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),primary,null);b.setBackground(ripple);b.setElevation(dp(5));b.setOnTouchListener((v,event)->{if(event.getAction()==android.view.MotionEvent.ACTION_DOWN)v.animate().scaleX(.985f).scaleY(.965f).setDuration(90).start();else if(event.getAction()==android.view.MotionEvent.ACTION_UP||event.getAction()==android.view.MotionEvent.ACTION_CANCEL)v.animate().scaleX(1f).scaleY(1f).setDuration(130).start();return false;});b.setOnClickListener(v->click.run());LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(58));bp.bottomMargin=dp(10);contentBox.addView(b,bp);return b;}
  android.graphics.drawable.GradientDrawable gradient(int[] colors,int radius){
   android.graphics.drawable.GradientDrawable g=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,colors);g.setCornerRadius(dp(radius));return g;
@@ -78,6 +118,11 @@ public class MainActivity extends Activity {
    for(int i=0;i<12;i++){double a=i*Math.PI/6;c.drawLine(cx+(float)Math.cos(a)*r*.8f,cy+(float)Math.sin(a)*r*.8f,cx+(float)Math.cos(a)*r,cy+(float)Math.sin(a)*r,p);}
    p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(WHITE);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextSize(dp(19));p.setTextAlign(android.graphics.Paint.Align.CENTER);c.drawText("SM",cx,cy+dp(7),p);
   }
+ }
+ void openInstagram(){
+  String profile="https://www.instagram.com/sammottos_/";
+  try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(profile)));}
+  catch(Exception e){toast("Não foi possível abrir o Instagram.");}
  }
  void openWorkshopMap(){
   String address="Rua Universo, Jardim Universo, Maringá, Paraná, Brasil";
@@ -96,11 +141,14 @@ public class MainActivity extends Activity {
   int logoId=getResources().getIdentifier("sam_mottos_logo","drawable",getPackageName());
   if(logoId!=0)logo.setImageResource(logoId);else logo.setImageResource(R.drawable.sam_mottos_mark);
   top.addView(logo,new LinearLayout.LayoutParams(-1,dp(126)));
+  logo.setContentDescription("Abrir Instagram oficial SAM MOTTO'S");
+  logo.setOnClickListener(v->openInstagram());
   TextView brandTitle=text("SAM MOTTO'S",28,WHITE,true);brandTitle.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));brandTitle.setLetterSpacing(-.025f);brandTitle.setGravity(Gravity.CENTER);
   android.text.SpannableString chromeName=new android.text.SpannableString("SAM MOTTO'S");
   chromeName.setSpan(new android.text.style.ForegroundColorSpan(0xffff303b),0,3,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
   chromeName.setSpan(new android.text.style.ForegroundColorSpan(0xffdce1e8),4,11,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
   brandTitle.setText(chromeName);brandTitle.setShadowLayer(dp(4),0,dp(2),0xff66181d);top.addView(brandTitle);
+  brandTitle.setOnClickListener(v->openInstagram());
   TextView descriptor=text("MECÂNICA  •  PERFORMANCE  •  RESGATE",10,ACCENT,true);descriptor.setGravity(Gravity.CENTER);descriptor.setLetterSpacing(.12f);top.addView(descriptor);
   LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.bottomMargin=dp(18);contentBox.addView(top,topLp);
   LinearLayout hero=vertical();hero.setPadding(dp(18),dp(18),dp(18),dp(19));hero.setBackground(gradient(new int[]{0xff29212b,0xff161b25,0xff11151e},24));
