@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.location.Location;
+import android.location.Geocoder;
+import android.location.Address;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Looper;
@@ -128,7 +130,25 @@ public final class ShowroomActivity extends Activity {
   if(location==null){gpsError("Localização indisponível. Informe o endereço manualmente.");return;}
   String lat=String.format(java.util.Locale.US,"%.6f",location.getLatitude());
   String lng=String.format(java.util.Locale.US,"%.6f",location.getLongitude());
-  evaluate("fillGps("+lat+","+lng+")");
+  // Keep GPS coordinates even if address lookup is unavailable or slow.
+  evaluate("fillGps("+lat+","+lng+",'')");
+  new Thread(()->{
+   try{
+    Geocoder geocoder=new Geocoder(this,new java.util.Locale("pt","BR"));
+    java.util.List<Address> results=geocoder.getFromLocation(location.getLatitude(),location.getLongitude(),1);
+    if(results==null||results.isEmpty())return;
+    Address a=results.get(0);
+    java.util.ArrayList<String> parts=new java.util.ArrayList<>();
+    if(a.getThoroughfare()!=null&&!a.getThoroughfare().isEmpty())parts.add(a.getThoroughfare());
+    if(a.getSubThoroughfare()!=null&&!a.getSubThoroughfare().isEmpty())parts.add(a.getSubThoroughfare());
+    if(a.getSubLocality()!=null&&!a.getSubLocality().isEmpty())parts.add(a.getSubLocality());
+    if(a.getLocality()!=null&&!a.getLocality().isEmpty())parts.add(a.getLocality());
+    if(a.getAdminArea()!=null&&!a.getAdminArea().isEmpty())parts.add(a.getAdminArea());
+    if(parts.isEmpty())return;
+    String address=android.text.TextUtils.join(", ",parts);
+    evaluate("fillGps("+lat+","+lng+","+org.json.JSONObject.quote(address)+")");
+   }catch(Exception ignored){}
+  },"sam-gps-address").start();
  }
  @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
   super.onRequestPermissionsResult(code,permissions,grants);
