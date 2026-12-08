@@ -1,0 +1,50 @@
+name: SAM MOTTO'S Flutter Android + iOS
+on:
+  push:
+    paths:
+      - 'sammottos/flutter/**'
+      - '.github/workflows/sammottos-flutter.yml'
+  workflow_dispatch:
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Flutter Android platform
+        run: |
+          cd sammottos/flutter
+          flutter create --platforms=android --project-name sam_mottos --org com.sammottos .
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SAM-MOTTOS-Flutter-Android-APK
+          path: sammottos/flutter/build/app/outputs/flutter-apk/app-debug.apk
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Flutter iOS platform and build simulator
+        run: |
+          cd sammottos/flutter
+          flutter create --platforms=ios --project-name sam_mottos --org com.sammottos .
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter build ios --simulator --debug --no-codesign
+      - name: Package iOS Simulator app
+        run: |
+          cd sammottos/flutter
+          ditto -c -k --sequesterRsrc --keepParent build/ios/iphonesimulator/Runner.app SAM-MOTTOS-iOS-Simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SAM-MOTTOS-Flutter-iOS-Simulator
+          path: sammottos/flutter/SAM-MOTTOS-iOS-Simulator.zip
