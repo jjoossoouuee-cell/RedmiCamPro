@@ -267,11 +267,13 @@ public class MainActivity extends Activity {
   final String[] revisionItems={"Óleo do motor e filtro","Freios dianteiro e traseiro","Corrente, coroa e pinhão","Pneus e calibragem","Suspensão e amortecedores","Bateria e sistema elétrico","Velas e ignição","Injeção / alimentação","Embreagem e câmbio","Vazamentos e vedação","Luzes e sinalização","Revisão geral da motocicleta"};
   final String[] mappedComponents={"Motor e cabeçote","Freio dianteiro","Corrente, coroa e pinhão","Rodas e pneus","Suspensão dianteira","Bateria","Sistema elétrico","Injeção eletrônica","Embreagem","Motor e cabeçote","Sistema elétrico",null};
   final boolean[] checks=new boolean[revisionItems.length];
-  for(int i=0;i<checks.length;i++)checks[i]=mappedComponents[i]!=null&&selectedComponents.contains(mappedComponents[i]);
+  // Pré-seleção sugerida para uma inspeção de segurança e circulação; o cliente pode desmarcar qualquer item.
+  final boolean[] essential={true,true,true,true,true,true,true,false,false,true,true,false};
+  for(int i=0;i<checks.length;i++)checks[i]=essential[i]||(mappedComponents[i]!=null&&selectedComponents.contains(mappedComponents[i]));
   checks[11]=chosen.contains(7);
   LinearLayout panel=vertical();panel.setPadding(dp(18),dp(14),dp(18),dp(8));
   panel.addView(text("ESCOLHA OS ITENS QUE PRECISAM DE REVISÃO",13,WHITE,true));
-  panel.addView(text("Selecione somente os serviços necessários. A oficina avaliará os itens e confirmará o orçamento.",12,MUTED,false));
+  panel.addView(text("Os itens básicos de segurança já vêm marcados. Desmarque os que não deseja solicitar. A avaliação da oficina confirmará o que é necessário.",12,MUTED,false));
   ScrollView scroll=new ScrollView(this);LinearLayout items=vertical();scroll.addView(items);
   for(int i=0;i<revisionItems.length;i++){
    final int index=i;CheckBox option=new CheckBox(this);option.setText(revisionItems[i]);option.setTextColor(WHITE);option.setTextSize(14);option.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));option.setPadding(dp(8),dp(7),dp(8),dp(7));option.setChecked(checks[i]);option.setOnCheckedChangeListener((b,on)->checks[index]=on);
