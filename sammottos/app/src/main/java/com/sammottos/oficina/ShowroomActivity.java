@@ -27,6 +27,7 @@ public final class ShowroomActivity extends Activity {
  @Override public void onCreate(Bundle state) {
   super.onCreate(state);
   prefs=getSharedPreferences("sam_mottos",MODE_PRIVATE);
+  migrateLegacyShowroomData();
   getWindow().setStatusBarColor(0xff07080a);
   getWindow().setNavigationBarColor(0xff07080a);
   getWindow().getDecorView().setSystemUiVisibility(0);
@@ -43,6 +44,29 @@ public final class ShowroomActivity extends Activity {
   if(start==null||!start.matches("[a-z]{2,20}"))start="home";
   web.loadUrl("file:///android_asset/showroom.html?page="+start);
  }
+ private void migrateLegacyShowroomData(){
+  SharedPreferences previous=getSharedPreferences("sam_showroom",MODE_PRIVATE);
+  try {
+   JSONArray existing=new JSONArray(prefs.getString("garage","[]"));
+   JSONArray old=new JSONArray(previous.getString("bikes","[]"));
+   for(int i=0;i<old.length();i++){
+    org.json.JSONObject bike=old.optJSONObject(i);
+    if(bike==null)continue;
+    String brand=bike.optString("brand","").trim(),model=bike.optString("model","").trim(),year=bike.optString("year","").trim();
+    if(brand.isEmpty()||model.isEmpty()||year.isEmpty())continue;
+    String label=brand+" • "+model+" • "+year;
+    boolean present=false;for(int j=0;j<existing.length();j++)if(label.equals(existing.optString(j)))present=true;
+    if(!present)existing.put(label);
+   }
+   prefs.edit().putString("garage",existing.toString()).apply();
+  }catch(Exception ignored){}
+  String[] fields={"history","reminders","profile","addresses","preferences"};
+  for(String key:fields){
+   String old=previous.getString(key,null);
+   if(old!=null&&!old.isEmpty()&&!prefs.contains("samui_"+key))
+    prefs.edit().putString("samui_"+key,old).apply();
+  }
+ }
  private void open(String url) {
   try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url))); }
   catch(Exception ex) { runOnUiThread(()->Toast.makeText(this,"Não foi possível abrir o aplicativo externo",Toast.LENGTH_LONG).show()); }
@@ -52,6 +76,7 @@ public final class ShowroomActivity extends Activity {
   runOnUiThread(()->{Intent i=new Intent(this,MainActivity.class);i.putExtra("route",route);startActivity(i);});
  }
  public final class Bridge {
+  @JavascriptInterface public void close(){runOnUiThread(()->finish());}
   @JavascriptInterface public void ready(String name){Log.i("SAM_UI_READY","page="+name);}
   @JavascriptInterface public String load(String key){return prefs.getString("samui_"+key,"");}
   @JavascriptInterface public void save(String key,String value){prefs.edit().putString("samui_"+key,value).apply();}
