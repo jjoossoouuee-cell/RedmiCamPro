@@ -78,6 +78,13 @@ public final class ShowroomActivity extends Activity {
  public final class Bridge {
   @JavascriptInterface public void close(){runOnUiThread(()->finish());}
   @JavascriptInterface public void ready(String name){Log.i("SAM_UI_READY","page="+name);}
+  @JavascriptInterface public boolean setting(String key,boolean defaultValue){
+   if(!"revision_reminders".equals(key)&&!"reduce_motion".equals(key))return defaultValue;
+   return prefs.getBoolean(key,defaultValue);
+  }
+  @JavascriptInterface public void setSetting(String key,boolean value){
+   if("revision_reminders".equals(key)||"reduce_motion".equals(key))prefs.edit().putBoolean(key,value).apply();
+  }
   @JavascriptInterface public String load(String key){return prefs.getString("samui_"+key,"");}
   @JavascriptInterface public void save(String key,String value){prefs.edit().putString("samui_"+key,value).apply();}
   @JavascriptInterface public String garage(){return prefs.getString("garage","[]");}
