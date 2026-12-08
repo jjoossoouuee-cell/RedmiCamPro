@@ -80,31 +80,52 @@ public final class ShowroomActivity extends Activity {
   catch(Exception ex) { runOnUiThread(()->Toast.makeText(this,"Não foi possível abrir o aplicativo externo",Toast.LENGTH_LONG).show()); }
  }
  private void evaluate(String js){runOnUiThread(()->web.evaluateJavascript(js,null));}
+ private LocationManager gpsManager;
+ private LocationListener gpsListener;
+ private final android.os.Handler gpsHandler=new android.os.Handler(Looper.getMainLooper());
+ private final Runnable gpsTimeout=()->{if(gpsListener!=null){stopGps();gpsError("GPS demorou para responder. Informe o endereço manualmente.");}};
+ private void gpsError(String message){
+  Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+  evaluate("rescueGpsError("+org.json.JSONObject.quote(message)+")");
+ }
+ private void stopGps(){
+  gpsHandler.removeCallbacks(gpsTimeout);
+  if(gpsManager!=null&&gpsListener!=null){
+   try{gpsManager.removeUpdates(gpsListener);}catch(Exception ignored){}
+  }
+  gpsListener=null;
+ }
  private void requestGps(){
-  if(android.os.Build.VERSION.SDK_INT>=23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED
-     && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+  if(android.os.Build.VERSION.SDK_INT>=23 &&
+    checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED &&
+    checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
    requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},2401);
    return;
   }
   try{
-   LocationManager manager=(LocationManager)getSystemService(LOCATION_SERVICE);
-   String provider=manager.isProviderEnabled(LocationManager.GPS_PROVIDER)?LocationManager.GPS_PROVIDER:
-       (manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)?LocationManager.NETWORK_PROVIDER:null);
-   if(provider==null){Toast.makeText(this,"Ative a localização do celular ou informe o endereço manualmente",Toast.LENGTH_LONG).show();return;}
-   Location last=manager.getLastKnownLocation(provider);
-   if(last!=null && System.currentTimeMillis()-last.getTime()<120000){applyGps(last);return;}
-   Toast.makeText(this,"Buscando localização GPS...",Toast.LENGTH_SHORT).show();
-   manager.requestSingleUpdate(provider,new LocationListener(){
-    @Override public void onLocationChanged(Location location){applyGps(location);}
-    @Override public void onProviderDisabled(String p){runOnUiThread(()->Toast.makeText(ShowroomActivity.this,"GPS indisponível. Digite seu endereço.",Toast.LENGTH_LONG).show());}
+   stopGps();
+   gpsManager=(LocationManager)getSystemService(LOCATION_SERVICE);
+   if(gpsManager==null){gpsError("Serviço de GPS indisponível. Digite o endereço.");return;}
+   boolean fine=android.os.Build.VERSION.SDK_INT<23||checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED;
+   boolean coarse=android.os.Build.VERSION.SDK_INT<23||checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;
+   String provider=fine&&gpsManager.isProviderEnabled(LocationManager.GPS_PROVIDER)?LocationManager.GPS_PROVIDER:
+       (coarse&&gpsManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)?LocationManager.NETWORK_PROVIDER:null);
+   if(provider==null){gpsError("Ative a localização do celular ou informe o endereço manualmente.");return;}
+   Location last=gpsManager.getLastKnownLocation(provider);
+   if(last!=null&&System.currentTimeMillis()-last.getTime()<120000){applyGps(last);return;}
+   gpsListener=new LocationListener(){
+    @Override public void onLocationChanged(Location location){stopGps();applyGps(location);}
+    @Override public void onProviderDisabled(String p){stopGps();gpsError("Localização desativada. Informe o endereço manualmente.");}
     @Override public void onStatusChanged(String p,int status,Bundle extras){}
     @Override public void onProviderEnabled(String p){}
-   },Looper.getMainLooper());
-  }catch(SecurityException e){Toast.makeText(this,"Permissão de localização necessária",Toast.LENGTH_LONG).show();}
-   catch(Exception e){Toast.makeText(this,"Não foi possível obter o GPS. Informe o endereço manualmente.",Toast.LENGTH_LONG).show();}
+   };
+   gpsManager.requestLocationUpdates(provider,0,0,gpsListener,Looper.getMainLooper());
+   gpsHandler.postDelayed(gpsTimeout,20000);
+  }catch(SecurityException e){stopGps();gpsError("Permissão de GPS necessária. Informe o endereço manualmente.");}
+   catch(Exception e){stopGps();gpsError("Não foi possível obter o GPS. Informe o endereço manualmente.");}
  }
  private void applyGps(Location location){
-  if(location==null)return;
+  if(location==null){gpsError("Localização indisponível. Informe o endereço manualmente.");return;}
   String lat=String.format(java.util.Locale.US,"%.6f",location.getLatitude());
   String lng=String.format(java.util.Locale.US,"%.6f",location.getLongitude());
   evaluate("fillGps("+lat+","+lng+")");
@@ -112,7 +133,7 @@ public final class ShowroomActivity extends Activity {
  @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
   super.onRequestPermissionsResult(code,permissions,grants);
   if(code==2401){boolean ok=false;for(int g:grants)if(g==PackageManager.PERMISSION_GRANTED)ok=true;
-   if(ok)requestGps();else Toast.makeText(this,"GPS não autorizado. Digite seu endereço manualmente.",Toast.LENGTH_LONG).show();
+   if(ok)requestGps();else gpsError("GPS não autorizado. Digite seu endereço manualmente.");
   }
  }
  public final class Bridge {
@@ -157,5 +178,5 @@ public final class ShowroomActivity extends Activity {
  @Override public void onBackPressed(){
   evaluate("window.samBack ? window.samBack() : history.back();");
  }
- @Override protected void onDestroy(){if(web!=null){web.destroy();web=null;}super.onDestroy();}
+ @Override protected void onDestroy(){stopGps();if(web!=null){web.destroy();web=null;}super.onDestroy();}
 }
