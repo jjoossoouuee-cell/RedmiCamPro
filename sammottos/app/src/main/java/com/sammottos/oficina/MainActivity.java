@@ -182,7 +182,7 @@ public class MainActivity extends Activity {
   LinearLayout.LayoutParams shortcutsLp=new LinearLayout.LayoutParams(-1,-2);shortcutsLp.bottomMargin=dp(16);contentBox.addView(shortcuts,shortcutsLp);
   LinearLayout reviewBanner=new LinearLayout(this);reviewBanner.setGravity(Gravity.CENTER_VERTICAL);reviewBanner.setPadding(dp(17),dp(12),dp(13),dp(12));
   android.graphics.drawable.GradientDrawable reviewBg=gradient(new int[]{0xff2c303a,0xff171b23},18);reviewBg.setStroke(dp(1),0xff644550);reviewBanner.setBackground(reviewBg);
-  reviewBanner.addView(text("⚙",28,ACCENT,true));LinearLayout reviewText=vertical();reviewText.setPadding(dp(12),0,0,0);reviewText.addView(text("REVISÃO COMPLETA",16,WHITE,true));reviewText.addView(text("Mais segurança e desempenho para sua moto.",12,MUTED,false));reviewBanner.addView(reviewText,new LinearLayout.LayoutParams(0,-2,1));reviewBanner.addView(text("›",28,ACCENT,true));reviewBanner.setOnClickListener(v->openQuote());
+  reviewBanner.addView(text("⚙",28,ACCENT,true));LinearLayout reviewText=vertical();reviewText.setPadding(dp(12),0,0,0);reviewText.addView(text("REVISÃO COMPLETA",16,WHITE,true));reviewText.addView(text("Mais segurança e desempenho para sua moto.",12,MUTED,false));reviewBanner.addView(reviewText,new LinearLayout.LayoutParams(0,-2,1));reviewBanner.addView(text("›",28,ACCENT,true));reviewBanner.setOnClickListener(v->openRevisionChecklist());
   LinearLayout.LayoutParams reviewLp=new LinearLayout.LayoutParams(-1,-2);reviewLp.bottomMargin=dp(16);contentBox.addView(reviewBanner,reviewLp);
   LinearLayout rescueBar=new LinearLayout(this);rescueBar.setGravity(Gravity.CENTER_VERTICAL);rescueBar.setPadding(dp(15),dp(8),dp(12),dp(8));rescueBar.setBackground(rounded(0xff211d26,0xff69404b,16));
   TextView rescueLabel=text("📍  RESGATE COM LOCALIZAÇÃO",12,WHITE,true);rescueBar.addView(rescueLabel,new LinearLayout.LayoutParams(0,-2,1));
@@ -262,6 +262,32 @@ public class MainActivity extends Activity {
   contentBox=outer;TextView securityNote=text("ATENDIMENTO AO CLIENTE  •  Valores e agendamentos sujeitos à confirmação.",11,MUTED,false);securityNote.setGravity(Gravity.CENTER);outer.addView(securityNote);quoteFooter=securityNote;
   bottomNav=new LinearLayout(this);bottomNav.setPadding(dp(8),dp(7),dp(8),dp(7));bottomNav.setBackground(rounded(0xff1a2630,0xff3a4d5c,18));LinearLayout.LayoutParams navLp=new LinearLayout.LayoutParams(-1,dp(64));navLp.setMargins(dp(12),0,dp(12),dp(9));root.addView(bottomNav,navLp);
   vehicle.setTag("vehicle");defects.setTag("defects");contacts.setTag("contacts");review.setTag("review");renderStage();closeQuote();
+ }
+ void openRevisionChecklist(){
+  final String[] revisionItems={"Óleo do motor e filtro","Freios dianteiro e traseiro","Corrente, coroa e pinhão","Pneus e calibragem","Suspensão e amortecedores","Bateria e sistema elétrico","Velas e ignição","Injeção / alimentação","Embreagem e câmbio","Vazamentos e vedação","Luzes e sinalização","Revisão geral da motocicleta"};
+  final String[] mappedComponents={"Motor e cabeçote","Freio dianteiro","Corrente, coroa e pinhão","Rodas e pneus","Suspensão dianteira","Bateria","Sistema elétrico","Injeção eletrônica","Embreagem","Motor e cabeçote","Sistema elétrico",null};
+  final boolean[] checks=new boolean[revisionItems.length];
+  for(int i=0;i<checks.length;i++)checks[i]=mappedComponents[i]!=null&&selectedComponents.contains(mappedComponents[i]);
+  checks[11]=chosen.contains(7);
+  LinearLayout panel=vertical();panel.setPadding(dp(18),dp(14),dp(18),dp(8));
+  panel.addView(text("ESCOLHA OS ITENS QUE PRECISAM DE REVISÃO",13,WHITE,true));
+  panel.addView(text("Selecione somente os serviços necessários. A oficina avaliará os itens e confirmará o orçamento.",12,MUTED,false));
+  ScrollView scroll=new ScrollView(this);LinearLayout items=vertical();scroll.addView(items);
+  for(int i=0;i<revisionItems.length;i++){
+   final int index=i;CheckBox option=new CheckBox(this);option.setText(revisionItems[i]);option.setTextColor(WHITE);option.setTextSize(14);option.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));option.setPadding(dp(8),dp(7),dp(8),dp(7));option.setChecked(checks[i]);option.setOnCheckedChangeListener((b,on)->checks[index]=on);
+   LinearLayout.LayoutParams op=new LinearLayout.LayoutParams(-1,-2);op.bottomMargin=dp(5);items.addView(option,op);
+  }
+  panel.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(dp(420),getResources().getDisplayMetrics().heightPixels/2)));
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("REVISÃO COMPLETA").setView(panel).setPositiveButton("CONTINUAR",(d,w)->{
+   boolean any=false;for(boolean checked:checks)if(checked)any=true;
+   if(!any){toast("Selecione pelo menos um item para revisão");return;}
+   for(int i=0;i<checks.length;i++){if(mappedComponents[i]!=null){if(checks[i])selectedComponents.add(mappedComponents[i]);else selectedComponents.remove(mappedComponents[i]);}}
+   if(checks[11])chosen.add(7);else chosen.remove(7);
+   if(issuesBox!=null){for(int i=0;i<issuesBox.getChildCount();i++){View child=issuesBox.getChildAt(i);if(child instanceof TextView){TextView chip=(TextView)child;String t=chip.getText().toString();if(t.contains("Revisão geral")){boolean on=chosen.contains(7);chip.setText("🔧   Revisão geral"+(on?"    ✓":"    ＋"));chip.setBackground(rounded(on?0xff50212a:0xff1a2029,on?ACCENT:0xff434956,24));}}}}
+   openQuote();toast("Itens de revisão selecionados. Confirme os dados da moto.");
+  }).setNegativeButton("CANCELAR",null).create();
+  dialog.setOnShowListener(d->{if(dialog.getWindow()!=null){dialog.getWindow().setBackgroundDrawable(rounded(0xff1c222d,0xff4b5664,24));dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels-dp(28),-2);}});
+  dialog.show();
  }
  void openQuote(){
   quoteOpen=true;quoteProgress.setVisibility(View.VISIBLE);stageHost.setVisibility(View.VISIBLE);quoteControls.setVisibility(View.VISIBLE);quoteFooter.setVisibility(View.VISIBLE);bottomNav.setVisibility(View.VISIBLE);
