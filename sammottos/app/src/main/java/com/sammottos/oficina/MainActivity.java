@@ -11,6 +11,7 @@ import android.widget.*;
 import org.json.*;
 import java.util.*;
 import java.text.NumberFormat;
+import com.google.firebase.auth.FirebaseAuth;
 
 public class MainActivity extends Activity {
  static final String SHOP_WHATSAPP="5544998140508";
@@ -144,6 +145,42 @@ public class MainActivity extends Activity {
   String number=SHOP_WHATSAPP;if(!number.matches("55\\d{10,11}")){toast("WhatsApp da oficina indisponível");return;}
   try{Intent intent=new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+number+"?text="+Uri.encode(quote())));startActivity(intent);toast("Confirme o envio no WhatsApp. O status ainda não é sincronizado.");}catch(Exception e){toast("Não foi possível abrir o WhatsApp: "+e.getMessage());}
  }
+
+ void showOwnerLogin(){
+  page("Área do Proprietário","Acesso exclusivo da oficina. Não existe cadastro de administrador neste aplicativo.");
+  title("ACESSO ADMINISTRATIVO");
+  contentBox.addView(text("Entre com o e-mail vinculado à sua conta Firebase e sua senha. O nome de usuário personalizado será habilitado depois da configuração do servidor.",13,MUTED,false));
+  EditText email=edit("E-mail do administrador");email.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+  EditText password=edit("Senha");password.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+  Button enter=button("ENTRAR COM SEGURANÇA",()->{
+   String address=value(email),secret=password.getText().toString();
+   if(address.isEmpty()||secret.isEmpty()){toast("Informe e-mail e senha");return;}
+   enterLogin(address,secret);
+  });
+  button("VOLTAR AO ORÇAMENTO",this::showForm).setBackground(rounded(0xff252b35,0xff434b59,13));
+ }
+ void enterLogin(String email,String password){
+  FirebaseAuth.getInstance().signInWithEmailAndPassword(email,password).addOnCompleteListener(this,task->{
+   if(!task.isSuccessful()){toast("Não foi possível entrar. Confira suas credenciais.");return;}
+   com.google.firebase.auth.FirebaseUser user=FirebaseAuth.getInstance().getCurrentUser();
+   if(user==null){toast("Sessão indisponível");return;}
+   user.getIdToken(true).addOnCompleteListener(this,tokenTask->{
+    if(!tokenTask.isSuccessful()||tokenTask.getResult()==null||!Boolean.TRUE.equals(tokenTask.getResult().getClaims().get("admin"))){
+     FirebaseAuth.getInstance().signOut();
+     toast("Esta conta não tem permissão de proprietário.");return;
+    }
+    showOwnerHome();
+   });
+  });
+ }
+ void showOwnerHome(){
+  page("Área do Proprietário","Sessão autenticada e permissão administrativa confirmada pelo Firebase.");
+  title("ACESSO AUTORIZADO");
+  contentBox.addView(text("Você entrou como administrador. O painel de pedidos ainda não foi conectado ao banco de dados.",14,WHITE,false));
+  button("SAIR DA CONTA",()->{FirebaseAuth.getInstance().signOut();showForm();});
+  button("VOLTAR AO APLICATIVO",this::showForm).setBackground(rounded(0xff252b35,0xff434b59,13));
+ }
+
  // Administrative pricing requires authenticated server authorization.
  // No administrative editor is shipped in the customer-facing application.
  class BikePreview extends View{
