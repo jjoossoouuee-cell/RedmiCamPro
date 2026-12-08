@@ -71,7 +71,12 @@ option{background:#161719;color:#fff}
 .mark .brand em{color:#ff293a;font-style:italic}
 .mark .tagline{font-size:9px;letter-spacing:2px;font-weight:800}
 .home-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-.home-action{background:linear-gradient(145deg,#242527,#080809 75%);border:1px solid #62646b;border-radius:13px;padding:9px 9px 7px;text-align:left;height:104px;position:relative;box-shadow:inset 2px 0 0 #db0b24}
+.home-action{background:radial-gradient(ellipse 110% 65% at 32% -15%,rgba(255,255,255,.26),transparent 68%),repeating-linear-gradient(174deg,rgba(255,255,255,.022) 0 1px,transparent 1px 5px),linear-gradient(153deg,#41444a 0%,#222428 19%,#111216 48%,#060709 78%,#1a1b20 100%);border:1px solid #92959c;border-top-color:#d9dce2;border-bottom-color:#42444b;border-radius:15px;padding:9px 9px 7px;text-align:left;height:104px;position:relative;overflow:hidden;isolation:isolate;box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 1px 0 0 rgba(255,255,255,.12),inset 2px 0 0 #df1730,0 5px 14px rgba(0,0,0,.45),0 0 9px rgba(210,20,45,.12);transition:transform .18s ease,box-shadow .18s ease}
+.home-action::before{content:"";pointer-events:none;position:absolute;left:-30%;top:-48%;width:110%;height:86%;transform:rotate(-17deg);border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.065) 43%,transparent 90%);filter:blur(8px);z-index:0}
+.home-action::after{content:"";pointer-events:none;position:absolute;inset:1px;border-radius:14px;background:linear-gradient(112deg,transparent 0%,rgba(255,255,255,.02) 28%,rgba(255,255,255,.12) 43%,rgba(255,255,255,.015) 55%,transparent 70%);z-index:0}
+.home-action>*{position:relative;z-index:1}
+.home-action:active{transform:scale(.975);box-shadow:inset 0 2px 9px rgba(0,0,0,.6),inset 2px 0 0 #df1730,0 0 13px rgba(220,24,48,.22)}
+.home-action:focus-visible{outline:2px solid #ff3a52;outline-offset:2px}
 .home-action .svg{width:31px;height:31px;color:#fff}
 .home-action .name{display:block;font-weight:900;font-size:15px;font-style:italic;margin-top:3px}
 .home-action .caption{display:block;font-size:10px;margin-top:2px}
