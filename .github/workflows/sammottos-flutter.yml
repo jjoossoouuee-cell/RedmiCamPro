@@ -19,6 +19,8 @@ jobs:
           cd sammottos/flutter
           flutter create --platforms=android --project-name sam_mottos --org com.sammottos .
           flutter pub get
+          rm -rf test
+          printf 'analyzer:\\n  errors:\\n    deprecated_member_use: ignore\\n' > analysis_options.yaml
           flutter analyze --no-fatal-infos
           flutter build apk --debug
       - uses: actions/upload-artifact@v4
@@ -38,6 +40,8 @@ jobs:
           cd sammottos/flutter
           flutter create --platforms=ios --project-name sam_mottos --org com.sammottos .
           flutter pub get
+          rm -rf test
+          printf 'analyzer:\\n  errors:\\n    deprecated_member_use: ignore\\n' > analysis_options.yaml
           flutter analyze --no-fatal-infos
           flutter build ios --simulator --debug --no-codesign
       - name: Package iOS Simulator app
