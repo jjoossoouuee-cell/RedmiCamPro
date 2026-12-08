@@ -47,23 +47,25 @@ public class MainActivity extends Activity {
  boolean rescuePending=false;
  android.graphics.drawable.GradientDrawable rounded(int color,int stroke,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
  void section(String name,String helper){
-  LinearLayout block=vertical();block.setPadding(dp(16),dp(18),dp(16),dp(16));block.setBackground(rounded(0xff151a23,0xff343d4a,22));
-  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(10);contentBox.addView(block,lp);
+  LinearLayout block=vertical();block.setPadding(dp(20),dp(22),dp(20),dp(20));block.setBackground(premiumPanel());block.setElevation(dp(5));
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(16);lp.leftMargin=dp(2);lp.rightMargin=dp(2);contentBox.addView(block,lp);
   contentBox=block;
   TextView eyebrow=text("SAM MOTTO'S   /   ATENDIMENTO PREMIUM",10,ACCENT,true);eyebrow.setLetterSpacing(.17f);contentBox.addView(eyebrow);
-  TextView heading=text(name,23,WHITE,true);heading.setLetterSpacing(-.015f);contentBox.addView(heading);
-  if(helper!=null){TextView hint=text(helper,13,MUTED,false);contentBox.addView(hint);}
+  TextView heading=text(name,25,WHITE,true);heading.setLetterSpacing(-.015f);contentBox.addView(heading);
+  if(helper!=null){TextView hint=text(helper,14,MUTED,false);contentBox.addView(hint);}
   View rule=new View(this);rule.setBackgroundColor(0xff343d4a);LinearLayout.LayoutParams rl=new LinearLayout.LayoutParams(-1,dp(1));rl.setMargins(0,dp(12),0,dp(14));contentBox.addView(rule,rl);
  }
  void endSection(LinearLayout parent){contentBox=parent;}
+ android.graphics.drawable.GradientDrawable premiumPanel(){android.graphics.drawable.GradientDrawable d=gradient(new int[]{0xff222b37,0xff111720,0xff151a24},24);d.setStroke(dp(1),0xff485363);return d;}
+ android.graphics.drawable.GradientDrawable premiumField(){android.graphics.drawable.GradientDrawable d=gradient(new int[]{0xff263140,0xff1b2430},16);d.setStroke(dp(1),0xff536073);return d;}
 
  int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
  @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("sam_mottos",MODE_PRIVATE);initCatalog();getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);showForm();}
  TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);t.setPadding(0,dp(6),0,dp(6));return t;}
  LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
  void space(LinearLayout l,int n){View v=new View(this);l.addView(v,new LinearLayout.LayoutParams(1,dp(n)));}
- void title(String s){TextView t=text(s,19,WHITE,true);t.setLetterSpacing(.015f);contentBox.addView(t);space(contentBox,7);}
- EditText edit(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(WHITE);e.setHintTextColor(MUTED);e.setTextSize(15);e.setPadding(dp(16),dp(10),dp(16),dp(10));e.setBackground(rounded(0xff202733,0xff4a5363,14));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,dp(48));ep.bottomMargin=dp(10);contentBox.addView(e,ep);return e;}
+ void title(String s){TextView t=text(s,21,WHITE,true);t.setLetterSpacing(.015f);contentBox.addView(t);space(contentBox,7);}
+ EditText edit(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(WHITE);e.setHintTextColor(MUTED);e.setTextSize(15);e.setPadding(dp(18),dp(12),dp(18),dp(12));e.setBackground(premiumField());LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,dp(56));ep.bottomMargin=dp(13);contentBox.addView(e,ep);return e;}
  ArrayAdapter<String> spinnerAdapter(String[] values){
   ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,values){
    @Override public View getView(int position,View convertView,android.view.ViewGroup parent){
@@ -105,7 +107,7 @@ public class MainActivity extends Activity {
   });
   return sp;
  }
- Button button(String label,Runnable click){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(WHITE);b.setTextSize(14);b.setLetterSpacing(.035f);b.setTypeface(null,Typeface.BOLD);android.graphics.drawable.GradientDrawable primary=gradient(new int[]{0xffff4557,0xffbb172c},18);android.graphics.drawable.RippleDrawable ripple=new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),primary,null);b.setBackground(ripple);b.setElevation(dp(5));b.setOnTouchListener((v,event)->{if(event.getAction()==android.view.MotionEvent.ACTION_DOWN)v.animate().scaleX(.985f).scaleY(.965f).setDuration(90).start();else if(event.getAction()==android.view.MotionEvent.ACTION_UP||event.getAction()==android.view.MotionEvent.ACTION_CANCEL)v.animate().scaleX(1f).scaleY(1f).setDuration(130).start();return false;});b.setOnClickListener(v->click.run());LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(58));bp.bottomMargin=dp(10);contentBox.addView(b,bp);return b;}
+ Button button(String label,Runnable click){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(WHITE);b.setTextSize(14);b.setLetterSpacing(.035f);b.setTypeface(null,Typeface.BOLD);android.graphics.drawable.GradientDrawable primary=gradient(new int[]{0xffff6473,0xffe52b3b,0xffa8172a},19);android.graphics.drawable.RippleDrawable ripple=new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),primary,null);b.setBackground(ripple);b.setElevation(dp(7));b.setOnTouchListener((v,event)->{if(event.getAction()==android.view.MotionEvent.ACTION_DOWN)v.animate().scaleX(.985f).scaleY(.965f).setDuration(90).start();else if(event.getAction()==android.view.MotionEvent.ACTION_UP||event.getAction()==android.view.MotionEvent.ACTION_CANCEL)v.animate().scaleX(1f).scaleY(1f).setDuration(130).start();return false;});b.setOnClickListener(v->click.run());LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(60));bp.bottomMargin=dp(13);contentBox.addView(b,bp);return b;}
  android.graphics.drawable.GradientDrawable gradient(int[] colors,int radius){
   android.graphics.drawable.GradientDrawable g=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,colors);g.setCornerRadius(dp(radius));return g;
  }
