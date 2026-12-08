@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
   root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   contentBox=vertical();contentBox.setPadding(dp(18),dp(14),dp(18),dp(34));scroll.addView(contentBox);
-  LinearLayout top=vertical();top.setGravity(Gravity.CENTER);top.setPadding(dp(12),dp(18),dp(12),dp(17));top.setBackground(gradient(new int[]{0xff222934,0xff11151c},26));
+  LinearLayout top=vertical();top.setGravity(Gravity.CENTER);top.setPadding(dp(12),dp(18),dp(12),dp(17));top.setBackground(gradient(new int[]{0xff222832,0xff151a23,0xff11151c},26));
   ImageView logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
   int logoId=getResources().getIdentifier("sam_mottos_logo","drawable",getPackageName());
   if(logoId!=0)logo.setImageResource(logoId);else logo.setImageResource(R.drawable.sam_mottos_mark);
@@ -152,6 +152,12 @@ public class MainActivity extends Activity {
   brandTitle.setText(chromeName);brandTitle.setShadowLayer(dp(4),0,dp(2),0xff66181d);top.addView(brandTitle);
   brandTitle.setOnClickListener(v->openInstagram());
   TextView descriptor=text("MECÂNICA  •  PERFORMANCE  •  RESGATE",10,ACCENT,true);descriptor.setGravity(Gravity.CENTER);descriptor.setLetterSpacing(.12f);top.addView(descriptor);
+  FrameLayout wrenchMark=new FrameLayout(this);
+  TextView wrenchLeft=text("🔧",23,0xffd5d9e0,true);wrenchLeft.setGravity(Gravity.CENTER);wrenchLeft.setRotation(-42f);
+  TextView wrenchRight=text("🔧",23,0xffd5d9e0,true);wrenchRight.setGravity(Gravity.CENTER);wrenchRight.setRotation(42f);wrenchRight.setScaleX(-1f);
+  FrameLayout.LayoutParams wrenchLp=new FrameLayout.LayoutParams(dp(45),dp(42),Gravity.CENTER);
+  wrenchMark.addView(wrenchLeft,wrenchLp);wrenchMark.addView(wrenchRight,new FrameLayout.LayoutParams(dp(45),dp(42),Gravity.CENTER));
+  LinearLayout.LayoutParams wrenchRow=new LinearLayout.LayoutParams(-1,dp(44));wrenchRow.topMargin=dp(3);top.addView(wrenchMark,wrenchRow);
   LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.bottomMargin=dp(18);contentBox.addView(top,topLp);
   LinearLayout hero=vertical();hero.setPadding(dp(18),dp(18),dp(18),dp(19));hero.setBackground(gradient(new int[]{0xff29212b,0xff161b25,0xff11151e},24));
   TextView kicker=text("●  MARINGÁ / PR   •   OFICINA ESPECIALIZADA",10,ACCENT,true);kicker.setLetterSpacing(.10f);hero.addView(kicker);
