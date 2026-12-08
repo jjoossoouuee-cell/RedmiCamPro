@@ -22,6 +22,7 @@ public class MainActivity extends Activity {
  LinearLayout root,contentBox,issuesBox;
  Spinner brand,model,period;
  BikePreview bikePreview;
+ int stage=0; LinearLayout stageHost; TextView progressLabel; Button nextStep;
  EditText year,km,otherModel,description,customer,phone,neighborhood;
  final LinkedHashSet<Integer> chosen=new LinkedHashSet<>();
  TextView estimate;
@@ -43,16 +44,48 @@ public class MainActivity extends Activity {
   LinearLayout logoRow=new LinearLayout(this);logoRow.setGravity(Gravity.CENTER_VERTICAL);ImageView monogram=new ImageView(this);monogram.setImageResource(com.sammottos.oficina.R.drawable.sam_mottos_mark);monogram.setScaleType(ImageView.ScaleType.FIT_CENTER);monogram.setBackgroundColor(Color.TRANSPARENT);logoRow.addView(monogram,new LinearLayout.LayoutParams(dp(92),dp(76)));LinearLayout wordmark=vertical();wordmark.setPadding(dp(14),0,0,0);wordmark.addView(text("SAM MOTTO'S",23,WHITE,true));wordmark.addView(text("OFICINA DE MOTOS  •  ORÇAMENTO",10,MUTED,true));logoRow.addView(wordmark);contentBox.addView(logoRow);space(contentBox,24);LinearLayout hero=vertical();hero.setPadding(dp(20),dp(20),dp(20),dp(20));android.graphics.drawable.GradientDrawable heroBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xff34202a,0xff171920,0xff101218});heroBg.setCornerRadius(dp(22));heroBg.setStroke(dp(1),0xff55343e);hero.setBackground(heroBg);TextView eyebrow=text("●  ATENDIMENTO DIGITAL  /  SAM MOTTO\'S",10,0xffff8491,true);eyebrow.setLetterSpacing(.09f);hero.addView(eyebrow);space(hero,6);hero.addView(text(heading,27,WHITE,true));hero.addView(text(subtitle,14,0xffd1d3db,false));space(hero,10);hero.addView(text("01  MOTO     →     02  DEFEITO     →     03  CONTATO",11,0xffffa5af,true));LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(20);contentBox.addView(hero,hp);setContentView(root);
  }
  void showForm(){
-  page("Orçamento de motos","Selecione sua moto, conte o problema e envie sua solicitação para a oficina.");
-  LinearLayout main=contentBox;section("01  •  SUA MOTO","Escolha a marca e informe os dados do veículo.");brand=spinner(brands);model=spinner(models);bikePreview=new BikePreview(this);contentBox.addView(bikePreview,new LinearLayout.LayoutParams(-1,dp(205)));contentBox.addView(text("↔ Arraste para girar a ilustração • representação genérica, não é foto do modelo",11,MUTED,false));brand.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> a){}public void onItemSelected(android.widget.AdapterView<?> a,View v,int p,long id){bikePreview.invalidate();}});model.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> a){}public void onItemSelected(android.widget.AdapterView<?> a,View v,int p,long id){bikePreview.invalidate();}});otherModel=edit("Outro modelo, se necessário");year=edit("Ano (ex.: 2022)");year.setInputType(2);km=edit("Quilometragem (opcional)");km.setInputType(2);endSection(main);
-  section("02  •  PROBLEMA","Selecione um ou mais sintomas.");
-  issuesBox=vertical();contentBox.addView(issuesBox);
-  for(int i=0;i<issues.length;i++){final int ix=i;CheckBox check=new CheckBox(this);check.setText(issues[i]);check.setTextColor(WHITE);check.setButtonTintList(android.content.res.ColorStateList.valueOf(ORANGE));check.setTextSize(15);check.setMinHeight(dp(54));check.setPadding(dp(15),dp(9),dp(12),dp(9));check.setBackground(rounded(0xff242730,0xff383d47,14));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);check.setLayoutParams(cp);check.setOnCheckedChangeListener((v,on)->{if(on)chosen.add(ix);else chosen.remove(ix);check.setBackground(rounded(on?0xff3d222b:0xff242730,on?ORANGE:0xff383d47,14));refreshEstimate();});issuesBox.addView(check);}
-  description=edit("Descreva os sintomas da moto");description.setSingleLine(false);description.setMinLines(3);description.setGravity(Gravity.TOP);endSection(main);
-  section("03  •  SEUS DADOS","Para a oficina confirmar o atendimento.");customer=edit("Seu nome");phone=edit("WhatsApp com DDD");phone.setInputType(3);neighborhood=edit("Bairro (opcional)");period=spinner(new String[]{"Qualquer horário","Manhã","Tarde","Fim do dia"});endSection(main);
-  section("04  •  PRÉVIA DO ORÇAMENTO","Confira a estimativa antes de enviar.");estimate=text("Estimativa: sob avaliação",19,ORANGE,true);contentBox.addView(estimate);
-  contentBox.addView(text("Valores preliminares, sujeitos a inspeção presencial. Peças não incluídas. Problemas graves de freio ou vazamento de combustível exigem avaliação antes de circular.",12,MUTED,false));
-  space(contentBox,10);button("✉  SOLICITAR ORÇAMENTO NO WHATSAPP",this::sendQuote);space(contentBox,10);endSection(main);Button settingsButton=button("⚙  Configurações da oficina",this::showSettings);settingsButton.setTextColor(WHITE);settingsButton.setBackground(rounded(0xff272b34,0xff444a56,16));refreshEstimate();
+  chosen.clear();stage=0;
+  page("Sua moto merece cuidado de verdade.","Solicite uma avaliação com a equipe Sam Motto's em poucos passos.");
+  LinearLayout outer=contentBox;
+  LinearLayout progress=vertical();progress.setPadding(dp(4),0,dp(4),dp(14));progressLabel=text("ETAPA 1 DE 4",12,0xfff06776,true);progress.addView(progressLabel);
+  LinearLayout dots=new LinearLayout(this);for(int i=0;i<4;i++){View dot=new View(this);dot.setTag(i);LinearLayout.LayoutParams d=new LinearLayout.LayoutParams(0,dp(5),1);d.rightMargin=dp(7);dots.addView(dot,d);}progress.addView(dots);outer.addView(progress);
+  stageHost=vertical();outer.addView(stageHost,new LinearLayout.LayoutParams(-1,-2));
+  LinearLayout stages=stageHost;
+  section("01  •  IDENTIFIQUE SUA MOTO","Escolha a fabricante, modelo e ano.");
+  LinearLayout vehicle=contentBox;
+  brand=spinner(brands);model=spinner(models);otherModel=edit("Outro modelo, se necessário");year=edit("Ano de fabricação");year.setInputType(2);km=edit("Quilometragem (opcional)");km.setInputType(2);
+  endSection(stages);
+  section("02  •  O QUE ACONTECEU?","Marque os sintomas para orientar o atendimento.");
+  LinearLayout defects=contentBox;issuesBox=vertical();contentBox.addView(issuesBox);
+  for(int i=0;i<issues.length;i++){final int ix=i;CheckBox check=new CheckBox(this);check.setText(issues[i]);check.setTextColor(WHITE);check.setButtonTintList(android.content.res.ColorStateList.valueOf(ORANGE));check.setTextSize(15);check.setMinHeight(dp(58));check.setPadding(dp(15),dp(8),dp(12),dp(8));check.setBackground(rounded(0xff242730,0xff383d47,14));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(9);check.setLayoutParams(cp);check.setOnCheckedChangeListener((v,on)->{if(on)chosen.add(ix);else chosen.remove(ix);check.setBackground(rounded(on?0xff3d222b:0xff242730,on?ORANGE:0xff383d47,14));refreshEstimate();});issuesBox.addView(check);}
+  description=edit("Conte mais detalhes do problema");description.setSingleLine(false);description.setMinLines(3);description.setGravity(Gravity.TOP);endSection(stages);
+  section("03  •  COMO FALAMOS COM VOCÊ?","Seus dados para confirmar o orçamento.");
+  LinearLayout contacts=contentBox;customer=edit("Seu nome");phone=edit("WhatsApp com DDD");phone.setInputType(3);neighborhood=edit("Bairro (opcional)");period=spinner(new String[]{"Qualquer horário","Manhã","Tarde","Fim do dia"});endSection(stages);
+  section("04  •  REVISE SUA SOLICITAÇÃO","A oficina confirma o valor final após avaliar a moto.");
+  LinearLayout review=contentBox;estimate=text("Estimativa: sob avaliação",21,ORANGE,true);contentBox.addView(estimate);
+  contentBox.addView(text("Peças não incluídas. Não conduza a moto se houver falha grave nos freios ou vazamento de combustível.",12,MUTED,false));endSection(stages);
+  LinearLayout controls=vertical();outer.addView(controls);contentBox=controls;
+  nextStep=button("CONTINUAR  →",this::nextStage);
+  Button back=button("←  VOLTAR",()->{if(stage>0){stage--;renderStage();}else new AlertDialog.Builder(this).setMessage("Deseja sair do orçamento?").setPositiveButton("Sim",(d,w)->finish()).setNegativeButton("Não",null).show();});
+  back.setTag("back");back.setBackground(rounded(0xff252831,0xff414650,16));
+  contentBox=outer;Button settingsButton=button("⚙  Área da oficina",this::showSettings);settingsButton.setTextSize(12);settingsButton.setTextColor(MUTED);settingsButton.setBackground(rounded(0xff17191f,0xff2d3038,16));
+  vehicle.setTag("vehicle");defects.setTag("defects");contacts.setTag("contacts");review.setTag("review");renderStage();
+ }
+ void renderStage(){
+  if(stageHost==null)return;
+  for(int i=0;i<stageHost.getChildCount();i++)stageHost.getChildAt(i).setVisibility(i==stage?View.VISIBLE:View.GONE);
+  progressLabel.setText("ETAPA "+(stage+1)+" DE 4  •  "+new String[]{"SUA MOTO","O PROBLEMA","SEU CONTATO","CONFIRMAÇÃO"}[stage]);
+  LinearLayout dots=(LinearLayout)((LinearLayout)progressLabel.getParent()).getChildAt(1);
+  for(int i=0;i<dots.getChildCount();i++)dots.getChildAt(i).setBackground(rounded(i<=stage?ORANGE:0xff343943,0,4));
+  nextStep.setText(stage==3?"ENVIAR PEDIDO NO WHATSAPP  ↗":"CONTINUAR  →");
+  View back=((LinearLayout)nextStep.getParent()).getChildAt(1);back.setVisibility(stage==0?View.GONE:View.VISIBLE);
+  ScrollView scroll=(ScrollView)root.getChildAt(0);scroll.smoothScrollTo(0,0);
+ }
+ void nextStage(){
+  if(stage==0&&(brand.getSelectedItemPosition()==0||(model.getSelectedItemPosition()==0&&value(otherModel).isEmpty())||value(year).isEmpty())){toast("Informe marca, modelo e ano");return;}
+  if(stage==1&&chosen.isEmpty()&&value(description).isEmpty()){toast("Selecione ou descreva o problema");return;}
+  if(stage==2&&(value(customer).isEmpty()||value(phone).replaceAll("\\D","").length()<10)){toast("Informe nome e WhatsApp com DDD");return;}
+  if(stage==3){sendQuote();return;}stage++;renderStage();
  }
  String value(EditText e){return e.getText().toString().trim();}
  String money(int cents){return NumberFormat.getCurrencyInstance(new Locale("pt","BR")).format(cents/100.0);}
