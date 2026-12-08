@@ -177,7 +177,7 @@ const allRevision=['Óleo do Motor e Filtro','Freios (Dianteiro e Traseiro)','Re
 if(!selectedRevision)selectedRevision=allRevision.slice(0,9);
 const catalog=[['Óleo de Motor 10W30','Motor','oil'],['Filtro de Óleo','Motor','gear'],['Pastilha de Freio','Freio','brake'],['Kit Relação','Transmissão','gear'],['Bateria 12V','Elétrica','bolt'],['Vela de Ignição','Motor','bolt'],['Filtro de Ar','Motor','gear'],['Cabo de Embreagem','Transmissão','spring'],['Lâmpadas e Sinalização','Elétrica','bolt'],['Pneus','Suspensão','brake']];
 function go(p){if(!labels[p])return;if(p!==page)stack.push(page);page=p;render();document.getElementById('content').scrollTop=0}
-function back(){if(drawer){closeDrawer();return}page=stack.pop()||'home';render();document.getElementById('content').scrollTop=0}
+function back(){if(drawer){closeDrawer();return}if(stack.length===0&&page==='home'){Sam.close();return}page=stack.pop()||'home';render();document.getElementById('content').scrollTop=0}
 window.samBack=back;
 function menuToggle(){drawer=true;document.getElementById('drawer').classList.add('on')}
 function closeDrawer(){drawer=false;document.getElementById('drawer').classList.remove('on')}
