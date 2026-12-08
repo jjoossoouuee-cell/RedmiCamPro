@@ -69,13 +69,23 @@ public class MainActivity extends Activity {
  android.graphics.drawable.GradientDrawable gradient(int[] colors,int radius){
   android.graphics.drawable.GradientDrawable g=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,colors);g.setCornerRadius(dp(radius));return g;
  }
+ class BrandMark extends View{
+  android.graphics.Paint p=new android.graphics.Paint(3);
+  BrandMark(){super(MainActivity.this);}
+  @Override protected void onDraw(android.graphics.Canvas c){
+   super.onDraw(c);float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(cx,cy)*.78f;
+   p.setColor(ORANGE);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(3));c.drawCircle(cx,cy,r*.78f,p);
+   for(int i=0;i<12;i++){double a=i*Math.PI/6;c.drawLine(cx+(float)Math.cos(a)*r*.8f,cy+(float)Math.sin(a)*r*.8f,cx+(float)Math.cos(a)*r,cy+(float)Math.sin(a)*r,p);}
+   p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(WHITE);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextSize(dp(19));p.setTextAlign(android.graphics.Paint.Align.CENTER);c.drawText("SM",cx,cy+dp(7),p);
+  }
+ }
  void page(String heading,String subtitle){
   root=vertical();root.setBackgroundColor(BG);
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
   root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   contentBox=vertical();contentBox.setPadding(dp(20),dp(12),dp(20),dp(30));scroll.addView(contentBox);
   LinearLayout top=new LinearLayout(this);top.setGravity(Gravity.CENTER_VERTICAL);top.setPadding(0,dp(8),0,dp(14));
-  TextView monogram=text("⚙",29,WHITE,true);monogram.setGravity(Gravity.CENTER);monogram.setBackground(gradient(new int[]{0xfff37b43,0xffa92c2c},16));
+  BrandMark monogram=new BrandMark();monogram.setBackground(gradient(new int[]{0xff263440,0xff111b24},16));
   top.addView(monogram,new LinearLayout.LayoutParams(dp(54),dp(54)));
   LinearLayout brandText=vertical();brandText.setPadding(dp(12),0,0,0);
   TextView brandTitle=text("SAM MOTTO'S",23,WHITE,true);brandTitle.setLetterSpacing(.07f);brandText.addView(brandTitle);
