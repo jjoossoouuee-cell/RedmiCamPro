@@ -133,6 +133,7 @@ public class MainActivity extends Activity {
   catch(Exception e){toast("Não foi possível abrir o mapa.");}
  }
  boolean tileTouch(View v,android.view.MotionEvent e){if(e.getAction()==android.view.MotionEvent.ACTION_DOWN)v.animate().scaleX(.97f).scaleY(.97f).setDuration(90).start();else if(e.getAction()==android.view.MotionEvent.ACTION_UP||e.getAction()==android.view.MotionEvent.ACTION_CANCEL)v.animate().scaleX(1).scaleY(1).setDuration(150).start();return false;}
+ LinearLayout shortcut(String symbol,String name,Runnable click){LinearLayout c=vertical();c.setGravity(Gravity.CENTER);c.setPadding(dp(4),dp(9),dp(4),dp(9));android.graphics.drawable.GradientDrawable g=gradient(new int[]{0xff29313c,0xff171d26},17);g.setStroke(dp(1),0xff485461);c.setBackground(g);TextView icon=text(symbol,24,WHITE,true);icon.setGravity(Gravity.CENTER);c.addView(icon);TextView label=text(name,11,WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(2);c.addView(label);c.setOnClickListener(v->click.run());c.setOnTouchListener((v,e)->tileTouch(v,e));return c;}
  void page(String heading,String subtitle){
   root=vertical();root.setBackground(gradient(new int[]{0xff0d111a,0xff080a0e,0xff131823},0));
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
@@ -167,13 +168,22 @@ public class MainActivity extends Activity {
   TextView servicesTitle=text("ESCOLHA SEU ATENDIMENTO",12,WHITE,true);servicesTitle.setLetterSpacing(.09f);contentBox.addView(servicesTitle);
   LinearLayout serviceRow=new LinearLayout(this);serviceRow.setOrientation(LinearLayout.HORIZONTAL);
   LinearLayout quoteTile=vertical();quoteTile.setPadding(dp(14),dp(15),dp(12),dp(14));android.graphics.drawable.GradientDrawable quoteSurface=gradient(new int[]{0xff2c3643,0xff171e28},20);quoteSurface.setStroke(dp(1),0xff546070);quoteTile.setBackground(quoteSurface);quoteTile.setElevation(dp(3));
-  quoteTile.addView(text("▤",27,ACCENT,true));quoteTile.addView(text("ORÇAMENTO  ↗",16,WHITE,true));quoteTile.addView(text("Escolha a moto e descreva o problema",11,MUTED,false));
+  quoteTile.addView(text("▤",27,ACCENT,true));quoteTile.addView(text("Orçamento  ↗",17,WHITE,true));quoteTile.addView(text("Solicite seu serviço",12,MUTED,false));
   LinearLayout rescueTile=vertical();rescueTile.setPadding(dp(14),dp(15),dp(12),dp(14));android.graphics.drawable.GradientDrawable rescueSurface=gradient(new int[]{0xff35252e,0xff1b1d27},20);rescueSurface.setStroke(dp(1),0xffa04a59);rescueTile.setBackground(rescueSurface);rescueTile.setElevation(dp(3));
-  rescueTile.addView(text("✚",27,ACCENT,true));rescueTile.addView(text("RESGATE  ↗",16,WHITE,true));rescueTile.addView(text("Peça ajuda e envie sua localização",11,0xffffd9cc,false));
+  rescueTile.addView(text("✚",27,ACCENT,true));rescueTile.addView(text("Resgate  ↗",17,WHITE,true));rescueTile.addView(text("Ajuda e localização",12,0xffffd9cc,false));
   LinearLayout.LayoutParams tile1=new LinearLayout.LayoutParams(0,-2,1);tile1.rightMargin=dp(10);serviceRow.addView(quoteTile,tile1);serviceRow.addView(rescueTile,new LinearLayout.LayoutParams(0,-2,1));
   LinearLayout.LayoutParams sr=new LinearLayout.LayoutParams(-1,-2);sr.setMargins(0,dp(9),0,dp(14));contentBox.addView(serviceRow,sr);
   quoteTile.setOnClickListener(v->openQuote());quoteTile.setOnTouchListener((v,e)->tileTouch(v,e));
   rescueTile.setOnClickListener(v->requestRescue());rescueTile.setOnTouchListener((v,e)->tileTouch(v,e));
+  LinearLayout shortcuts=new LinearLayout(this);shortcuts.setOrientation(LinearLayout.HORIZONTAL);
+  String[] shortcutSymbols={"◇","⚒","▤","⌖"};String[] shortcutLabels={"Minha Moto","Serviços","Orçamento","Localização"};
+  Runnable[] shortcutActions={this::openGarage,this::openQuote,this::openQuote,this::openWorkshopMap};
+  for(int i=0;i<4;i++){LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(91),1);if(i<3)sp.rightMargin=dp(7);shortcuts.addView(shortcut(shortcutSymbols[i],shortcutLabels[i],shortcutActions[i]),sp);}
+  LinearLayout.LayoutParams shortcutsLp=new LinearLayout.LayoutParams(-1,-2);shortcutsLp.bottomMargin=dp(16);contentBox.addView(shortcuts,shortcutsLp);
+  LinearLayout reviewBanner=new LinearLayout(this);reviewBanner.setGravity(Gravity.CENTER_VERTICAL);reviewBanner.setPadding(dp(17),dp(12),dp(13),dp(12));
+  android.graphics.drawable.GradientDrawable reviewBg=gradient(new int[]{0xff2c303a,0xff171b23},18);reviewBg.setStroke(dp(1),0xff644550);reviewBanner.setBackground(reviewBg);
+  reviewBanner.addView(text("⚙",28,ACCENT,true));LinearLayout reviewText=vertical();reviewText.setPadding(dp(12),0,0,0);reviewText.addView(text("REVISÃO COMPLETA",16,WHITE,true));reviewText.addView(text("Mais segurança e desempenho para sua moto.",12,MUTED,false));reviewBanner.addView(reviewText,new LinearLayout.LayoutParams(0,-2,1));reviewBanner.addView(text("›",28,ACCENT,true));reviewBanner.setOnClickListener(v->openQuote());
+  LinearLayout.LayoutParams reviewLp=new LinearLayout.LayoutParams(-1,-2);reviewLp.bottomMargin=dp(16);contentBox.addView(reviewBanner,reviewLp);
   LinearLayout rescueBar=new LinearLayout(this);rescueBar.setGravity(Gravity.CENTER_VERTICAL);rescueBar.setPadding(dp(15),dp(8),dp(12),dp(8));rescueBar.setBackground(rounded(0xff211d26,0xff69404b,16));
   TextView rescueLabel=text("📍  RESGATE COM LOCALIZAÇÃO",12,WHITE,true);rescueBar.addView(rescueLabel,new LinearLayout.LayoutParams(0,-2,1));
   TextView rescueArrow=text("SOLICITAR  ↗",11,ACCENT,true);rescueBar.addView(rescueArrow);
@@ -199,6 +209,11 @@ public class MainActivity extends Activity {
   locationCard.setOnClickListener(v->openWorkshopMap());locationCard.setOnTouchListener((v,e)->tileTouch(v,e));
   LinearLayout.LayoutParams locationLp=new LinearLayout.LayoutParams(-1,-2);locationLp.setMargins(0,dp(10),0,dp(12));footer.addView(locationCard,locationLp);
   contentBox.addView(footer);
+  LinearLayout homeNav=new LinearLayout(this);homeNav.setOrientation(LinearLayout.HORIZONTAL);homeNav.setPadding(dp(6),dp(7),dp(6),dp(7));android.graphics.drawable.GradientDrawable navBg=gradient(new int[]{0xff252c35,0xff141a22},18);navBg.setStroke(dp(1),0xff414b57);homeNav.setBackground(navBg);
+  String[] navLabels={"Início","Serviços","Orçamento","Contato"};String[] navSymbols={"⌂","⚒","▤","☎"};
+  Runnable[] navActions={()->{},this::openQuote,this::openQuote,()->{new AlertDialog.Builder(this).setTitle("CONTATO SAM MOTTO'S").setMessage("Entre em contato com a oficina pelo WhatsApp: +55 44 99814-0508").setPositiveButton("ABRIR WHATSAPP",(d,w)->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+SHOP_WHATSAPP)));}catch(Exception e){toast("Não foi possível abrir o WhatsApp.");}}).setNegativeButton("CANCELAR",null).show();}};
+  for(int i=0;i<4;i++){final int n=i;LinearLayout cell=vertical();cell.setGravity(Gravity.CENTER);TextView ni=text(navSymbols[i],21,i==0?ACCENT:WHITE,true);ni.setGravity(Gravity.CENTER);cell.addView(ni);TextView nl=text(navLabels[i],11,i==0?ACCENT:MUTED,i==0);nl.setGravity(Gravity.CENTER);cell.addView(nl);homeNav.addView(cell,new LinearLayout.LayoutParams(0,dp(55),1));cell.setOnClickListener(v->navActions[n].run());}
+  LinearLayout.LayoutParams navLp=new LinearLayout.LayoutParams(-1,-2);navLp.topMargin=dp(12);contentBox.addView(homeNav,navLp);
   setContentView(root);
  }
  void showForm(){
