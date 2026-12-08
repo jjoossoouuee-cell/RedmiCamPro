@@ -170,7 +170,7 @@ window.scanResult=text=>{
  // If a continuation line is "Nações, Sarandi, PR", the first term is the district.
  const nextLine=addrIndex>=0?lines[addrIndex+1]||'':'';
  if(!district&&nextLine&&/,/.test(nextLine)&&!streetRe.test(nextLine))district=clean(nextLine.split(',')[0]).replace(/^[*]+|[*]+$/g,'');
- const ufMatch=addressBlock.match(/\b(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/i);
+ const ufMatch=addressBlock.match(/(?:,\s*|[-/]\s*)(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)(?=\b|B\b)/);
  let state=ufMatch?ufMatch[1].toUpperCase():'';
  const cityMatch=addressBlock.match(/,\s*([\p{L}][\p{L}\s.'-]{2,35}?)\s*[,/-]\s*(?:PR|SP|SC|RS|MG|RJ|BA|GO|MT|MS|DF|ES|PA|PE|CE|PB|RN|AL|SE|TO|RO|AC|AM|RR|AP|PI|MA)\b/iu);
  let city=cityMatch?clean(cityMatch[1]):'';
