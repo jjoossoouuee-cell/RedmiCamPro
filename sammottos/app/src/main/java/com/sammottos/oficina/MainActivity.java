@@ -336,7 +336,29 @@ public class MainActivity extends Activity {
   panel.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(dp(540),getResources().getDisplayMetrics().heightPixels*2/3)));dialog.show();styleRescueDialog(dialog);
  }
  void openPartsMenu(){
-  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("PEÇAS • SAM MOTTO'S").setMessage("Consulte a disponibilidade e os valores de peças diretamente com a oficina. O catálogo online ainda não está disponível.").setPositiveButton("CONSULTAR NO WHATSAPP",(d,w)->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+SHOP_WHATSAPP+"?text="+Uri.encode("Olá, gostaria de consultar peças para minha moto."))));}catch(Exception e){toast("Não foi possível abrir o WhatsApp.");}}).setNegativeButton("FECHAR",null).create();dialog.show();styleRescueDialog(dialog);
+  final String[] parts={"Óleo do motor 10W30","Filtro de óleo","Pastilhas de freio","Kit relação (corrente, coroa e pinhão)","Bateria 12V","Vela de ignição","Filtro de ar","Cabo de embreagem","Lâmpadas e sinalização","Pneus"};
+  final String[] groups={"Motor","Motor","Freio","Transmissão","Elétrica","Motor","Motor","Transmissão","Elétrica","Suspensão"};
+  LinearLayout shell=vertical();shell.setPadding(dp(12),dp(8),dp(12),dp(10));shell.addView(text("PEÇAS • SAM MOTTO'S",23,WHITE,true));
+  TextView hint=text("Consulte disponibilidade e preço para sua moto. Nenhum preço é exibido sem confirmação da oficina.",12,MUTED,false);shell.addView(hint);
+  EditText search=new EditText(this);search.setSingleLine(true);search.setHint("Buscar peças...");search.setTextColor(WHITE);search.setHintTextColor(MUTED);search.setPadding(dp(14),dp(9),dp(14),dp(9));search.setBackground(premiumField());shell.addView(search);
+  LinearLayout filters=new LinearLayout(this);filters.setOrientation(LinearLayout.HORIZONTAL);shell.addView(filters);
+  ScrollView scroll=new ScrollView(this);LinearLayout rows=vertical();scroll.addView(rows);shell.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(dp(510),getResources().getDisplayMetrics().heightPixels*3/5)));
+  AlertDialog dlg=new AlertDialog.Builder(this).setView(shell).setNegativeButton("FECHAR",null).create();
+  final String[] active={"Todas"};
+  final Runnable draw=()->{
+   rows.removeAllViews();String term=search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+   for(int i=0;i<parts.length;i++){if(!active[0].equals("Todas")&&!groups[i].equals(active[0]))continue;if(!parts[i].toLowerCase(java.util.Locale.ROOT).contains(term))continue;final String part=parts[i];
+    LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(12),dp(8),dp(12),dp(8));card.setBackground(rounded(0xff1c1d20,0xff4e5056,12));
+    LinearLayout info=vertical();info.addView(text(part,14,WHITE,true));info.addView(text("Consultar valor • "+groups[i],11,MUTED,false));card.addView(info,new LinearLayout.LayoutParams(0,-2,1));card.addView(text("❯",20,ACCENT,true));
+    LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(7);rows.addView(card,lp);card.setOnClickListener(v->{dlg.dismiss();try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+SHOP_WHATSAPP+"?text="+Uri.encode("Olá, gostaria de consultar disponibilidade e preço de "+part+" para minha moto."))));}catch(Exception e){toast("Não foi possível abrir o WhatsApp.");}});
+   }
+   if(rows.getChildCount()==0)rows.addView(text("Nenhuma peça encontrada. Consulte a oficina para outros itens.",13,MUTED,false));
+  };
+  String[] categories={"Todas","Motor","Freio","Elétrica","Transmissão","Suspensão"};
+  HorizontalScrollView filterScroll=new HorizontalScrollView(this);filterScroll.setHorizontalScrollBarEnabled(false);filters.addView(filterScroll);LinearLayout chips=new LinearLayout(this);filterScroll.addView(chips);
+  for(String category:categories){TextView chip=text(category,12,WHITE,true);chip.setPadding(dp(11),dp(8),dp(11),dp(8));chip.setBackground(rounded(0xff242528,0xff515258,14));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,-2);cp.setMargins(0,dp(9),dp(7),dp(9));chips.addView(chip,cp);chip.setOnClickListener(v->{active[0]=category;draw.run();});}
+  search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence x,int st,int count,int after){}public void onTextChanged(CharSequence x,int st,int before,int count){draw.run();}public void afterTextChanged(android.text.Editable x){}});
+  draw.run();dlg.show();styleRescueDialog(dlg);
  }
  void styledMenu(String title,String subtitle,String[] labels,String[] details,Runnable[] actions){
   LinearLayout wrap=vertical();wrap.setPadding(dp(12),dp(8),dp(12),dp(12));
