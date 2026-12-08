@@ -134,6 +134,29 @@ public class MainActivity extends Activity {
  }
  boolean tileTouch(View v,android.view.MotionEvent e){if(e.getAction()==android.view.MotionEvent.ACTION_DOWN)v.animate().scaleX(.97f).scaleY(.97f).setDuration(90).start();else if(e.getAction()==android.view.MotionEvent.ACTION_UP||e.getAction()==android.view.MotionEvent.ACTION_CANCEL)v.animate().scaleX(1).scaleY(1).setDuration(150).start();return false;}
  LinearLayout shortcut(String symbol,String name,Runnable click){LinearLayout c=vertical();c.setGravity(Gravity.CENTER);c.setPadding(dp(4),dp(9),dp(4),dp(9));android.graphics.drawable.GradientDrawable g=gradient(new int[]{0xff242629,0xff111214},13);g.setStroke(dp(1),0xff485461);c.setBackground(g);TextView icon=text(symbol,24,WHITE,true);icon.setGravity(Gravity.CENTER);c.addView(icon);TextView label=text(name,11,WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(2);c.addView(label);c.setOnClickListener(v->click.run());c.setOnTouchListener((v,e)->tileTouch(v,e));return c;}
+ class WorkshopArt extends View {
+  final int type;final android.graphics.Paint paint=new android.graphics.Paint(3);
+  WorkshopArt(int t){super(MainActivity.this);type=t;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+  @Override protected void onDraw(android.graphics.Canvas c){
+   float w=getWidth(),h=getHeight(),d=getResources().getDisplayMetrics().density;
+   paint.setStyle(android.graphics.Paint.Style.FILL);
+   paint.setShader(new android.graphics.LinearGradient(0,0,w,h,new int[]{0xff090a0c,0xff242528,0xff08090b},null,android.graphics.Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,paint);paint.setShader(null);
+   paint.setStrokeWidth(d*.55f);paint.setColor(0x244e5156);
+   for(int i=-25;i<w+h;i+=8*d)c.drawLine(i,0,i-h,h,paint);
+   paint.setColor(0xffed0b20);paint.setStrokeWidth(3*d);
+   c.drawLine(w*.63f,0,w*.42f,h,paint);
+   paint.setShadowLayer(10*d,0,0,0xffed0b20);c.drawLine(w*.64f,0,w*.43f,h,paint);paint.clearShadowLayer();
+   float cx=w*.87f,cy=h*.63f,r=Math.min(w*.38f,h*.75f);
+   if(type==1){cx=w*.86f;cy=h*.58f;r=Math.min(w*.37f,h*.8f);}
+   paint.setStyle(android.graphics.Paint.Style.STROKE);
+   for(int j=0;j<5;j++){paint.setColor(j%2==0?0xff8e9299:0xff303339);paint.setStrokeWidth((j==0?12:5)*d);c.drawCircle(cx,cy,r*(1-j*.18f),paint);}
+   paint.setColor(0xffb7bbc1);paint.setStrokeWidth(2*d);
+   for(int i=0;i<18;i++){double a=i*Math.PI/9;float x=cx+(float)Math.cos(a)*r*.75f,y=cy+(float)Math.sin(a)*r*.75f;c.drawCircle(x,y,3.5f*d,paint);}
+   paint.setColor(0xffdd0b22);paint.setStrokeWidth(13*d);c.drawArc(cx-r*.7f,cy-r*.7f,cx+r*.7f,cy+r*.7f,-50,60,false,paint);
+   paint.setStyle(android.graphics.Paint.Style.FILL);
+  }
+ }
+ android.graphics.drawable.GradientDrawable neonPanel(int radius){android.graphics.drawable.GradientDrawable g=gradient(new int[]{0xff27282b,0xff08090b,0xff18191c},radius);g.setStroke(dp(1),0xffaeb0b6);return g;}
  void page(String heading,String subtitle){
   root=vertical();root.setBackground(gradient(new int[]{0xff070809,0xff050506,0xff111215},0));
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
