@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
   setContentView(root);
  }
  void showForm(){
-  chosen.clear();selectedComponents.clear();stage=0;
+  chosen.clear();selectedComponents.clear();stage=0;orderId="";
   page("Sua moto merece cuidado de verdade.","Solicite uma avaliação com a equipe Sam Motto's em poucos passos.");
   Button ownerEntry=button("ÁREA DO PROPRIETÁRIO  •  ENTRAR",this::showOwnerLogin);ownerEntry.setBackground(rounded(0xff222630,0xff535c6d,13));
   button("ACOMPANHAR MEU ORÇAMENTO",this::showCustomerStatus).setBackground(rounded(0xff222630,0xff535c6d,13));
@@ -145,7 +145,6 @@ public class MainActivity extends Activity {
   if(brand.getSelectedItemPosition()==0||(model.getSelectedItemPosition()==0&&value(otherModel).isEmpty())||value(year).isEmpty()){toast("Informe marca, modelo e ano da moto");return;}
   if(chosen.isEmpty()&&selectedComponents.isEmpty()&&value(description).isEmpty()){toast("Selecione ou descreva o problema");return;}
   if(value(customer).isEmpty()||value(phone).replaceAll("\\D","").length()<10){toast("Informe nome e WhatsApp com DDD");return;}
-  if(orderId.isEmpty())orderId="SM-"+System.currentTimeMillis();
   String number=SHOP_WHATSAPP;if(!number.matches("55\\d{10,11}")){toast("WhatsApp da oficina indisponível");return;}
   saveQuoteAndOpenWhatsapp();
  }
@@ -180,7 +179,7 @@ public class MainActivity extends Activity {
  void showOwnerHome(){
   page("Área do Proprietário","Sessão autenticada e permissão administrativa confirmada pelo Firebase.");
   title("PAINEL DE ORÇAMENTOS");
-  button("VER PEDIDOS RECEBIDOS",this::showOwnerOrders);
+  button("VER ORÇAMENTOS • ACEITAR / NEGAR / CONCLUIR",this::showOwnerOrders);
   contentBox.addView(text("Pedidos registrados no Firebase. Somente sua conta administrativa pode alterar valores e decisões.",13,MUTED,false));
   button("SAIR DA CONTA",()->{FirebaseAuth.getInstance().signOut();showForm();});
   button("VOLTAR AO APLICATIVO",this::showForm).setBackground(rounded(0xff252b35,0xff434b59,13));
@@ -195,8 +194,7 @@ public class MainActivity extends Activity {
  void saveQuoteAndOpenWhatsapp(){
   com.google.firebase.auth.FirebaseUser u=FirebaseAuth.getInstance().getCurrentUser();
   if(u==null){FirebaseAuth.getInstance().signInAnonymously().addOnSuccessListener(result->saveQuoteAndOpenWhatsapp()).addOnFailureListener(e->toast("Não foi possível conectar ao Firebase: "+e.getMessage()));return;}
-  if(!u.isAnonymous()){toast("Saia da Área do Proprietário para solicitar orçamento como cliente.");return;}
-  if(!orderId.isEmpty()&&orderId.startsWith("SM-"))orderId="";
+  if(!u.isAnonymous()){FirebaseAuth.getInstance().signOut();saveQuoteAndOpenWhatsapp();return;}
   if(!orderId.isEmpty()){openQuoteWhatsapp();return;}
   java.util.Map<String,Object> data=new java.util.HashMap<>();
   data.put("customerUid",u.getUid());data.put("status","pending");
@@ -211,7 +209,7 @@ public class MainActivity extends Activity {
   }).addOnFailureListener(e->toast("Pedido não salvo: "+e.getMessage()));
  }
  String statusLabel(String s){
-  switch(s){case "pending":return "Aguardando avaliação";case "reviewing":return "Em avaliação";case "approved":return "Aprovado";case "rejected":return "Rejeitado";case "scheduled":return "Agendado";case "completed":return "Concluído";case "cancelled":return "Cancelado";default:return s;}
+  switch(s){case "pending":return "Aguardando avaliação";case "reviewing":return "Em avaliação";case "approved":return "Aprovado";case "rejected":return "Rejeitado";case "scheduled":return "Agendado";case "completed":return "Serviço pronto / concluído";case "cancelled":return "Cancelado";default:return s;}
  }
  void showCustomerStatus(){
   String id=prefs.getString("lastOrderId","");
@@ -266,7 +264,7 @@ public class MainActivity extends Activity {
    redraw.run();
    if("pending".equals(d.getString("status"))||"reviewing".equals(d.getString("status")))button("EDITAR PEÇAS, SERVIÇOS E VALORES",()->showEditEstimate(id,items,d.getLong("laborCents")==null?0:d.getLong("laborCents").intValue()));
    if("pending".equals(d.getString("status")))button("INICIAR AVALIAÇÃO",()->changeOrderStatus(id,"reviewing"));
-   if("reviewing".equals(d.getString("status")))button("ACEITAR ORÇAMENTO",()->new AlertDialog.Builder(this).setTitle("Aprovar orçamento?").setMessage("Confirma os valores salvos e a aprovação?").setPositiveButton("Aprovar",(a,b)->changeOrderStatus(id,"approved")).setNegativeButton("Cancelar",null).show());
+   if("pending".equals(d.getString("status"))||"reviewing".equals(d.getString("status")))button("ACEITAR ORÇAMENTO",()->new AlertDialog.Builder(this).setTitle("Aprovar orçamento?").setMessage("Confirma os valores salvos e a aprovação?").setPositiveButton("Aprovar",(a,b)->changeOrderStatus(id,"approved")).setNegativeButton("Cancelar",null).show());
    if("pending".equals(d.getString("status"))||"reviewing".equals(d.getString("status")))button("NEGAR ORÇAMENTO",()->new AlertDialog.Builder(this).setTitle("Rejeitar orçamento?").setPositiveButton("Rejeitar",(a,b)->changeOrderStatus(id,"rejected")).setNegativeButton("Cancelar",null).show());
    if("approved".equals(d.getString("status"))||"scheduled".equals(d.getString("status")))button("MARCAR COMO FEITO / CONCLUÍDO",()->new AlertDialog.Builder(this).setTitle("Concluir serviço?").setPositiveButton("Concluir",(a,b)->changeOrderStatus(id,"completed")).setNegativeButton("Cancelar",null).show());
    button("VOLTAR AOS PEDIDOS",this::showOwnerOrders).setBackground(rounded(0xff252b35,0xff434b59,13));
