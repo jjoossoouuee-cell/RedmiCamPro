@@ -219,6 +219,8 @@ public class MainActivity extends Activity {
   page("Meu orçamento","Acompanhe o pedido salvo neste aparelho.");
   title("PEDIDO "+id.substring(0,Math.min(10,id.length())));
   TextView status=text("Consultando Firebase...",17,WHITE,true);contentBox.addView(status);
+  com.google.firebase.auth.FirebaseUser cu=FirebaseAuth.getInstance().getCurrentUser();
+  if(cu==null){status.setText("Sessão do cliente indisponível neste aparelho.");return;}
   database().collection("orders").document(id).get().addOnSuccessListener(d->{
    if(!d.exists()){status.setText("Pedido não encontrado");return;}
    status.setText(statusLabel(d.getString("status"))+"\\n"+(d.getLong("totalCents")==null?"Valor em avaliação":"Total: "+money(d.getLong("totalCents").intValue())));
@@ -262,17 +264,32 @@ public class MainActivity extends Activity {
    LinearLayout itemList=vertical();contentBox.addView(itemList);
    Runnable redraw=()->{itemList.removeAllViews();for(int n=0;n<items.size();n++){final int index=n;java.util.Map<String,Object> item=items.get(n);TextView t=text(item.get("name")+" • "+item.get("quantity")+" x "+money(((Number)item.get("unitPriceCents")).intValue()),13,WHITE,false);itemList.addView(t);Button del=new Button(this);del.setText("Remover item");del.setOnClickListener(v->{items.remove(index);showEditEstimate(id,items,d.getLong("laborCents")==null?0:d.getLong("laborCents").intValue());});itemList.addView(del);}};
    redraw.run();
-   button("EDITAR PEÇAS, SERVIÇOS E VALORES",()->showEditEstimate(id,items,d.getLong("laborCents")==null?0:d.getLong("laborCents").intValue()));
-   button("MARCAR EM AVALIAÇÃO",()->changeOrderStatus(id,"reviewing"));
-   button("APROVAR ORÇAMENTO",()->new AlertDialog.Builder(this).setTitle("Aprovar orçamento?").setMessage("Confirma os valores salvos e a aprovação?").setPositiveButton("Aprovar",(a,b)->changeOrderStatus(id,"approved")).setNegativeButton("Cancelar",null).show());
-   button("REJEITAR ORÇAMENTO",()->new AlertDialog.Builder(this).setTitle("Rejeitar orçamento?").setPositiveButton("Rejeitar",(a,b)->changeOrderStatus(id,"rejected")).setNegativeButton("Cancelar",null).show());
+   if("pending".equals(d.getString("status"))||"reviewing".equals(d.getString("status")))button("EDITAR PEÇAS, SERVIÇOS E VALORES",()->showEditEstimate(id,items,d.getLong("laborCents")==null?0:d.getLong("laborCents").intValue()));
+   if("pending".equals(d.getString("status")))button("INICIAR AVALIAÇÃO",()->changeOrderStatus(id,"reviewing"));
+   if("reviewing".equals(d.getString("status")))button("ACEITAR ORÇAMENTO",()->new AlertDialog.Builder(this).setTitle("Aprovar orçamento?").setMessage("Confirma os valores salvos e a aprovação?").setPositiveButton("Aprovar",(a,b)->changeOrderStatus(id,"approved")).setNegativeButton("Cancelar",null).show());
+   if("pending".equals(d.getString("status"))||"reviewing".equals(d.getString("status")))button("NEGAR ORÇAMENTO",()->new AlertDialog.Builder(this).setTitle("Rejeitar orçamento?").setPositiveButton("Rejeitar",(a,b)->changeOrderStatus(id,"rejected")).setNegativeButton("Cancelar",null).show());
+   if("approved".equals(d.getString("status"))||"scheduled".equals(d.getString("status")))button("MARCAR COMO FEITO / CONCLUÍDO",()->new AlertDialog.Builder(this).setTitle("Concluir serviço?").setPositiveButton("Concluir",(a,b)->changeOrderStatus(id,"completed")).setNegativeButton("Cancelar",null).show());
    button("VOLTAR AOS PEDIDOS",this::showOwnerOrders).setBackground(rounded(0xff252b35,0xff434b59,13));
   }).addOnFailureListener(e->toast("Erro ao abrir pedido: "+e.getMessage()));
+ }
+ void showItemEditor(String id,java.util.List<java.util.Map<String,Object>> items,int labor,int index){
+  java.util.Map<String,Object> item=items.get(index);
+  page("Editar item","Ajuste a peça ou serviço.");
+  EditText name=edit("Nome");name.setText(String.valueOf(item.get("name")));
+  EditText quantity=edit("Quantidade");quantity.setInputType(2);quantity.setText(String.valueOf(item.get("quantity")));
+  EditText price=edit("Preço unitário");price.setInputType(8194);price.setText(String.format(java.util.Locale.US,"%.2f",((Number)item.get("unitPriceCents")).doubleValue()/100));
+  button("APLICAR ALTERAÇÕES",()->{
+   try{int q=Integer.parseInt(value(quantity)),c=parseCents(value(price));if(value(name).isEmpty()||q<1||q>1000||c<0)throw new Exception();
+    item.put("name",value(name));item.put("quantity",q);item.put("unitPriceCents",c);showEditEstimate(id,items,labor);
+   }catch(Exception e){toast("Confira os dados do item");}
+  });
+  button("REMOVER ITEM",()->{items.remove(index);showEditEstimate(id,items,labor);});
+  button("VOLTAR",()->showEditEstimate(id,items,labor));
  }
  void showEditEstimate(String id,java.util.List<java.util.Map<String,Object>> items,int labor){
   page("Editar orçamento","Valores em reais, calculados e salvos no Firebase.");
   title("PEÇAS E SERVIÇOS");
-  for(java.util.Map<String,Object> i:items)contentBox.addView(text(i.get("name")+" • "+i.get("quantity")+" x "+money(((Number)i.get("unitPriceCents")).intValue()),13,WHITE,false));
+  for(int index=0;index<items.size();index++){final int itemIndex=index;java.util.Map<String,Object> i=items.get(index);contentBox.addView(text(i.get("name")+" • "+i.get("quantity")+" x "+money(((Number)i.get("unitPriceCents")).intValue()),13,WHITE,false));button("EDITAR / REMOVER: "+i.get("name"),()->showItemEditor(id,items,labor,itemIndex)).setBackground(rounded(0xff252b35,0xff434b59,13));}
   EditText name=edit("Nome da peça ou serviço");
   Spinner type=spinner(new String[]{"Peça","Serviço"});
   EditText quantity=edit("Quantidade");quantity.setInputType(2);quantity.setText("1");
@@ -288,7 +305,7 @@ public class MainActivity extends Activity {
    try{
     int lc=parseCents(value(laborField));if(lc<0)throw new Exception();
     long total=lc;for(java.util.Map<String,Object> i:items)total+=((Number)i.get("unitPriceCents")).longValue()*((Number)i.get("quantity")).longValue();
-    if(total>100000000||items.size()>60)throw new Exception();
+    if(total>100000000||total<0||items.size()>60)throw new Exception();
     java.util.Map<String,Object> changes=new java.util.HashMap<>();changes.put("items",items);changes.put("laborCents",lc);changes.put("totalCents",total);changes.put("estimateNotes",value(notes));changes.put("status","reviewing");changes.put("updatedAt",FieldValue.serverTimestamp());
     database().collection("orders").document(id).update(changes).addOnSuccessListener(v->{toast("Valores salvos no Firebase");showOwnerOrder(id);}).addOnFailureListener(e->toast("Não foi possível salvar: "+e.getMessage()));
    }catch(Exception e){toast("Confira os valores informados");}
