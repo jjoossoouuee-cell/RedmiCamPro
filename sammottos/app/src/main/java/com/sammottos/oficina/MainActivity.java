@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
   nextStep=button("AVANÇAR PARA PRÓXIMA ETAPA  →",this::nextStage);
   Button back=button("←  VOLTAR",()->{if(stage>0){stage--;renderStage();}else new AlertDialog.Builder(this).setMessage("Deseja sair do orçamento?").setPositiveButton("Sim",(d,w)->finish()).setNegativeButton("Não",null).show();});
   back.setTag("back");back.setBackground(rounded(0xff252831,0xff414650,16));
-  contentBox=outer;Button settingsButton=button("⚙  Área da oficina",this::showSettings);settingsButton.setTextSize(12);settingsButton.setTextColor(MUTED);settingsButton.setBackground(rounded(0xff17191f,0xff2d3038,16));
+  contentBox=outer;TextView securityNote=text("ATENDIMENTO AO CLIENTE  •  Preços e agendamentos confirmados pela oficina.",11,MUTED,false);securityNote.setGravity(Gravity.CENTER);outer.addView(securityNote);
   bottomNav=new LinearLayout(this);bottomNav.setPadding(dp(8),dp(7),dp(8),dp(7));bottomNav.setBackground(rounded(0xff191c23,0xff373c46,18));LinearLayout.LayoutParams navLp=new LinearLayout.LayoutParams(-1,dp(64));navLp.setMargins(dp(12),0,dp(12),dp(9));root.addView(bottomNav,navLp);
   vehicle.setTag("vehicle");defects.setTag("defects");contacts.setTag("contacts");review.setTag("review");renderStage();
  }
@@ -129,7 +129,7 @@ public class MainActivity extends Activity {
  }
  String value(EditText e){return e.getText().toString().trim();}
  String money(int cents){return NumberFormat.getCurrencyInstance(new Locale("pt","BR")).format(cents/100.0);}
- void refreshEstimate(){if(estimate==null)return;int min=0,max=0;boolean unpriced=false;for(int i:chosen){int a=prefs.getInt(keys[i]+"_min",-1),b=prefs.getInt(keys[i]+"_max",-1);if(a>=0&&b>=a){min+=a;max+=b;}else unpriced=true;}estimate.setText("Estimativa: "+(chosen.isEmpty()||unpriced?"sob avaliação":money(min)+" a "+money(max)));}
+ void refreshEstimate(){if(estimate!=null)estimate.setText("Estimativa: sob avaliação da oficina");}
  String quote(){
   String moto=brand.getSelectedItem()+" / "+currentModel();
   StringBuilder problems=new StringBuilder();for(int i:chosen)problems.append("• ").append(issues[i]).append("\n");
@@ -139,23 +139,11 @@ public class MainActivity extends Activity {
   if(brand.getSelectedItemPosition()==0||(model.getSelectedItemPosition()==0&&value(otherModel).isEmpty())||value(year).isEmpty()){toast("Informe marca, modelo e ano da moto");return;}
   if(chosen.isEmpty()&&selectedComponents.isEmpty()&&value(description).isEmpty()){toast("Selecione ou descreva o problema");return;}
   if(value(customer).isEmpty()||value(phone).replaceAll("\\D","").length()<10){toast("Informe nome e WhatsApp com DDD");return;}
-  String number=prefs.getString("whatsapp",SHOP_WHATSAPP);if(!number.matches("55\\d{10,11}")){new AlertDialog.Builder(this).setTitle("Configure o WhatsApp da oficina").setMessage("O proprietário precisa configurar o número comercial antes de receber pedidos.").setPositiveButton("Configurar",(d,w)->showSettings()).setNegativeButton("Cancelar",null).show();return;}
+  String number=SHOP_WHATSAPP;if(!number.matches("55\\d{10,11}")){new AlertDialog.Builder(this).setTitle("Configure o WhatsApp da oficina").setMessage("O proprietário precisa configurar o número comercial antes de receber pedidos.").setPositiveButton("Configurar",(d,w)->showSettings()).setNegativeButton("Cancelar",null).show();return;}
   try{Intent intent=new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+number+"?text="+Uri.encode(quote())));startActivity(intent);}catch(Exception e){toast("Não foi possível abrir o WhatsApp: "+e.getMessage());}
  }
- void showSettings(){
-  page("Configurações da oficina","Configure o WhatsApp comercial e os preços de mão de obra. As alterações são salvas neste aparelho.");
-  EditText whatsapp=edit("WhatsApp: 55 + DDD + telefone");whatsapp.setInputType(3);whatsapp.setText(prefs.getString("whatsapp",""));
-  contentBox.addView(text("Tabela de preços por serviço (R$). Deixe vazio para orçamento sob avaliação.",14,MUTED,false));
-  EditText[] mins=new EditText[issues.length],maxs=new EditText[issues.length];
-  for(int i=0;i<issues.length;i++){contentBox.addView(text(issues[i],15,WHITE,true));mins[i]=edit("Mínimo (R$)");maxs[i]=edit("Máximo (R$)");mins[i].setInputType(8194);maxs[i].setInputType(8194);int a=prefs.getInt(keys[i]+"_min",-1),b=prefs.getInt(keys[i]+"_max",-1);if(a>=0)mins[i].setText(String.format(Locale.US,"%.2f",a/100.0));if(b>=0)maxs[i].setText(String.format(Locale.US,"%.2f",b/100.0));}
-  space(contentBox,14);button("Salvar configurações",()->{
-   String n=value(whatsapp).replaceAll("\\D","");if(!n.matches("55\\d{10,11}")){toast("Use 55 + DDD + número, apenas dígitos");return;}
-   android.content.SharedPreferences.Editor editor=prefs.edit().putString("whatsapp",n);
-   try{for(int i=0;i<issues.length;i++){String a=value(mins[i]).replace(",","."),b=value(maxs[i]).replace(",",".");if(a.isEmpty()&&b.isEmpty()){editor.remove(keys[i]+"_min").remove(keys[i]+"_max");continue;}if(a.isEmpty()||b.isEmpty())throw new IllegalArgumentException("Preencha mínimo e máximo de "+issues[i]);int lo=(int)Math.round(Double.parseDouble(a)*100),hi=(int)Math.round(Double.parseDouble(b)*100);if(lo<0||hi<lo||hi>100000000)throw new IllegalArgumentException("Confira os valores de "+issues[i]);editor.putInt(keys[i]+"_min",lo).putInt(keys[i]+"_max",hi);}editor.apply();toast("Configurações salvas");showForm();}catch(Exception ex){toast(ex.getMessage());}
-  });button("Voltar ao orçamento",this::showForm);
-  contentBox.addView(text("Atenção: este painel é local e não tem autenticação. Antes de publicar para clientes, configure o número e preços no aplicativo distribuído ou implemente um backend seguro.",12,MUTED,false));
- }
- 
+ // Administrative pricing requires authenticated server authorization.
+ // No administrative editor is shipped in the customer-facing application.
  class BikePreview extends View{
   android.graphics.Paint paint=new android.graphics.Paint(3);float turn=0,lastX;
   BikePreview(android.content.Context c){super(c);setBackground(rounded(0xff12151a,0xff3c4048,18));setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
