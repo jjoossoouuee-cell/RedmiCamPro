@@ -138,7 +138,7 @@ window.scanResult=text=>{
  const customerIdx=lines.findIndex((x,i)=>i>0&&i<(orderIdx<0?lines.length:orderIdx)&&
    (/^(?:cliente|destinat[aá]rio|recebedor|consumidor|nome)\s*:/i.test(x)||
     (phoneRe.test(x)&&!streetRe.test(x))||
-    (/^[\p{L}\s]{12,}$/u.test(x)&&x.split(/\s+/).length>=3&&streetIndices.some(j=>j<i))));
+    (/^[\p{L}\s]{12,}$/u.test(x)&&x.split(/\s+/).length>=3&&streetIndices.some(j=>j<i)&&!/^(?:identifica[cç][aã]o|dados\s+do|telefone|endere[cç]o|cidade|municipio|raz[aã]o)/i.test(x))));
  const deliveryLabelIdx=lines.findIndex(x=>addressLabel.test(x));
  const pickupLabelIdx=lines.findIndex(x=>pickupLabel.test(x));
  const splitAt=deliveryLabelIdx>=0?deliveryLabelIdx:customerIdx>=0?customerIdx:(streetIndices.length>1?streetIndices[1]:-1);
@@ -147,8 +147,8 @@ window.scanResult=text=>{
  const header=lines.slice(0,headerEnd),dest=lines.slice(Math.max(0,splitAt),destinationEnd);
  const headerStreets=header.filter(x=>streetRe.test(x)),destStreets=dest.filter(x=>streetRe.test(x));
  const takeStreet=(arr)=>arr.find(x=>streetRe.test(x))||'';
- const extractStreet=x=>{let m=x.match(streetRe);return m?clean(x.slice(m.index).replace(/^\*+/,'').replace(/\*+$/,'')):''};
- let pickup=extractStreet(takeStreet(headerStreets));if(pickup){const hi=header.findIndex(x=>streetRe.test(x));const extra=hi>=0?header.slice(hi+1,hi+3).filter(x=>!streetRe.test(x)&&!phoneRe.test(x)&&!itemStart.test(x)):[];if(extra.length)pickup+=' '+extra.join(' ')}
+ const extractStreet=x=>{let m=x.match(streetRe);return m?clean(x.slice(m.index).split(/\s+(?=(?:telefone|fone|celular|cidade|munic[ií]pio|cep|cnpj|cpf|uf|inscri[cç][aã]o)\s*[:.])/i)[0].replace(/^\*+/,'').replace(/\*+$/,'')):''};
+ let pickup=extractStreet(takeStreet(headerStreets));if(pickup){const hi=header.findIndex(x=>streetRe.test(x));const extra=hi>=0?header.slice(hi+1,hi+3).filter(x=>!streetRe.test(x)&&!phoneRe.test(x)&&!itemStart.test(x)&&!/^(?:telefone|fone|celular|cidade|munic[ií]pio|cep|cnpj|cpf|uf|identifica[cç][aã]o|dados|inscri[cç][aã]o)\s*[:.]/i.test(x)):[];if(extra.length)pickup+=' '+extra.join(' ')}
  let address=extractStreet(takeStreet(destStreets));
  if(!pickup&&pickupLabelIdx>=0)pickup=extractStreet(lines[pickupLabelIdx].replace(pickupLabel,'')||lines[pickupLabelIdx+1]||'');
  if(!address&&deliveryLabelIdx>=0)address=extractStreet(lines[deliveryLabelIdx].replace(addressLabel,'')||lines[deliveryLabelIdx+1]||'');
@@ -176,11 +176,11 @@ window.scanResult=text=>{
  let city=cityMatch?clean(cityMatch[1]):'';
  if(!city){const m=addressBlock.match(/\b(Sarandi|Maring[aá])\b/i);if(m)city=m[1]}
  if(!state&&city&&/sarandi|maringa|maringá/i.test(city))state='PR';
- const merchant=header.find((x,i)=>i<3&&!streetRe.test(x)&&!phoneRe.test(x)&&!itemStart.test(x))||'';
+ const merchant=header.find(x=>!streetRe.test(x)&&!phoneRe.test(x)&&!itemStart.test(x)&&!/^(?:identifica[cç][aã]o|dados\s+do|cnpj|cpf|telefone|fone|endere[cç]o|cidade|uf|cep|raz[aã]o\s+social)\b/i.test(x))||'';
  const customerLabel=label(/^(?:cliente|destinat[aá]rio|recebedor|consumidor|nome(?:\s*do\s*cliente)?)\s*[:\-]?\s*/i);
  let name=customerLabel;
  if(!name&&customerIdx>=0){
-   const candidate=lines[customerIdx].replace(phoneRe,'').replace(/^\*+|\*+$/g,'').trim();
+   const candidate=lines[customerIdx].replace(/^(?:cliente|destinat[aá]rio|nome)\s*[:\-]\s*/i,'').replace(phoneRe,'').replace(/^\*+|\*+$/g,'').trim();
    if(candidate.split(/\s+/).length>=2&&!streetRe.test(candidate)){name=candidate;const next=lines[customerIdx+1]||'';if(next&&!streetRe.test(next)&&!itemStart.test(next)){const tail=next.replace(phoneRe,'').replace(/^[\s.*-]+|[\s.*-]+$/g,'').trim();if(tail&&tail.split(/\s+/).length<=4&&!/\d{3,}/.test(tail))name+=' '+tail}}
  }
  if(!name&&customerIdx>0&&phoneRe.test(lines[customerIdx])){const candidate=lines[customerIdx-1];if(!streetRe.test(candidate))name=candidate}
