@@ -4,7 +4,9 @@ cd "$(dirname "$0")/../.."
 mkdir -p sammottos/screenshots
 adb install -r sammottos/app/build/outputs/apk/debug/app-debug.apk
 adb shell wm size 400x854
-adb shell wm density 400
+adb shell wm density 180
+# Disable Android first-run immersive/tutorial overlays during captures.
+adb shell settings put secure immersive_mode_confirmations confirmed || true
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
@@ -14,6 +16,7 @@ for page in "${screens[@]}"; do
   adb shell am force-stop com.sammottos.oficina || true
   adb shell am start -n com.sammottos.oficina/.ShowroomActivity --es page "${page}"
   sleep 5
+  if [ "$page" = "home" ]; then adb shell input tap 195 365; sleep 2; fi
   if ! adb logcat -d -s SAM_UI_READY:I | grep -F "page=${page}" >/dev/null; then
     echo "FALHA: JavaScript não concluiu a renderização da tela ${page}" >&2
     adb logcat -d -s SAM_UI_CONSOLE:I | tail -30 >&2
