@@ -25,4 +25,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: SAM-MOTTOS-APK
-          path: sammottos/app/build/outputs/apk/debug/Sun-Mods.apk
+          path: sammottos/app/build/outputs/apk/debug/SAM-MOTTOS.apk
