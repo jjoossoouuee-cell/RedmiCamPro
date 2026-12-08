@@ -79,6 +79,7 @@ public class MainActivity extends Activity {
    p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(WHITE);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextSize(dp(19));p.setTextAlign(android.graphics.Paint.Align.CENTER);c.drawText("SM",cx,cy+dp(7),p);
   }
  }
+ boolean tileTouch(View v,android.view.MotionEvent e){if(e.getAction()==android.view.MotionEvent.ACTION_DOWN)v.animate().scaleX(.97f).scaleY(.97f).setDuration(90).start();else if(e.getAction()==android.view.MotionEvent.ACTION_UP||e.getAction()==android.view.MotionEvent.ACTION_CANCEL)v.animate().scaleX(1).scaleY(1).setDuration(150).start();return false;}
  void page(String heading,String subtitle){
   root=vertical();root.setBackgroundColor(BG);
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
@@ -96,28 +97,28 @@ public class MainActivity extends Activity {
   brandTitle.setText(chromeName);brandTitle.setShadowLayer(dp(5),0,dp(2),0xff66181d);top.addView(brandTitle);
   TextView descriptor=text("OFICINA DE MOTOS  •  RESGATE",11,ACCENT,true);descriptor.setGravity(Gravity.CENTER);descriptor.setLetterSpacing(.16f);top.addView(descriptor);
   contentBox.addView(top);
-  LinearLayout hero=vertical();hero.setPadding(dp(25),dp(25),dp(25),dp(27));
-  hero.setBackground(gradient(new int[]{0xff2d1015,0xff191a22,0xff101318},42));hero.setElevation(dp(10));
+  LinearLayout hero=vertical();hero.setPadding(dp(8),dp(16),dp(8),dp(19));
+  hero.setBackgroundColor(BG);hero.setElevation(0);
   TextView kicker=text("●  MECÂNICA  /  RESGATE",11,ACCENT,true);kicker.setLetterSpacing(.12f);hero.addView(kicker);
   TextView headline=text("SUA MOTO.\nNOSSA MISSÃO.",34,WHITE,true);headline.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));headline.setLetterSpacing(.01f);hero.addView(headline);
   View redLine=new View(this);redLine.setBackground(gradient(new int[]{0xffff8185,0xffc80c1c},3));
   LinearLayout.LayoutParams lineLp=new LinearLayout.LayoutParams(dp(95),dp(5));lineLp.setMargins(0,dp(12),0,dp(13));hero.addView(redLine,lineLp);
   hero.addView(text("Diagnóstico, manutenção e resgate. Solicite atendimento direto pelo WhatsApp.",14,0xffd4d6dc,false));
-  LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,-2);heroLp.bottomMargin=dp(25);contentBox.addView(hero,heroLp);
+  LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,-2);heroLp.bottomMargin=dp(18);contentBox.addView(hero,heroLp);
   TextView servicesTitle=text("O QUE VOCÊ PRECISA HOJE?",12,MUTED,true);servicesTitle.setLetterSpacing(.09f);contentBox.addView(servicesTitle);
   LinearLayout serviceRow=new LinearLayout(this);serviceRow.setOrientation(LinearLayout.HORIZONTAL);
-  LinearLayout quoteTile=vertical();quoteTile.setPadding(dp(15),dp(15),dp(12),dp(14));quoteTile.setBackground(rounded(0xff1b2029,0xff454b58,32));
-  quoteTile.addView(text("⚙",27,ACCENT,true));quoteTile.addView(text("ORÇAMENTO",14,WHITE,true));quoteTile.addView(text("Escolha a moto e descreva o problema",11,MUTED,false));
-  LinearLayout rescueTile=vertical();rescueTile.setPadding(dp(15),dp(15),dp(12),dp(14));rescueTile.setBackground(gradient(new int[]{0xffed2633,0xff7c101c},32));
-  rescueTile.addView(text("↗",28,WHITE,true));rescueTile.addView(text("RESGATE",14,WHITE,true));rescueTile.addView(text("Peça ajuda e envie sua localização",11,0xffffd9cc,false));
+  LinearLayout quoteTile=vertical();quoteTile.setPadding(dp(18),dp(20),dp(14),dp(18));quoteTile.setBackground(gradient(new int[]{0xff292e39,0xff141821},36));quoteTile.setElevation(dp(7));
+  quoteTile.addView(text("⚙",32,ACCENT,true));quoteTile.addView(text("ORÇAMENTO  ↗",15,WHITE,true));quoteTile.addView(text("Escolha a moto e descreva o problema",11,MUTED,false));
+  LinearLayout rescueTile=vertical();rescueTile.setPadding(dp(18),dp(20),dp(14),dp(18));rescueTile.setBackground(gradient(new int[]{0xfff62b3c,0xff9b1025},36));rescueTile.setElevation(dp(9));
+  rescueTile.addView(text("📍",29,WHITE,true));rescueTile.addView(text("RESGATE  ↗",15,WHITE,true));rescueTile.addView(text("Peça ajuda e envie sua localização",11,0xffffd9cc,false));
   LinearLayout.LayoutParams tile1=new LinearLayout.LayoutParams(0,-2,1);tile1.rightMargin=dp(10);serviceRow.addView(quoteTile,tile1);serviceRow.addView(rescueTile,new LinearLayout.LayoutParams(0,-2,1));
   LinearLayout.LayoutParams sr=new LinearLayout.LayoutParams(-1,-2);sr.setMargins(0,dp(9),0,dp(14));contentBox.addView(serviceRow,sr);
-  quoteTile.setOnClickListener(v->openQuote());
-  rescueTile.setOnClickListener(v->requestRescue());
-  LinearLayout rescueBar=new LinearLayout(this);rescueBar.setGravity(Gravity.CENTER_VERTICAL);rescueBar.setPadding(dp(15),dp(8),dp(12),dp(8));rescueBar.setBackground(rounded(0xff26151c,0xff8c2936,28));
+  quoteTile.setOnClickListener(v->openQuote());quoteTile.setOnTouchListener((v,e)->tileTouch(v,e));
+  rescueTile.setOnClickListener(v->requestRescue());rescueTile.setOnTouchListener((v,e)->tileTouch(v,e));
+  LinearLayout rescueBar=new LinearLayout(this);rescueBar.setGravity(Gravity.CENTER_VERTICAL);rescueBar.setPadding(dp(15),dp(8),dp(12),dp(8));rescueBar.setBackground(rounded(0xff26151c,0xff8c2936,35));
   TextView rescueLabel=text("📍  RESGATE COM LOCALIZAÇÃO",12,WHITE,true);rescueBar.addView(rescueLabel,new LinearLayout.LayoutParams(0,-2,1));
   TextView rescueArrow=text("SOLICITAR  ↗",11,ACCENT,true);rescueBar.addView(rescueArrow);
-  rescueBar.setOnClickListener(v->requestRescue());LinearLayout.LayoutParams rb=new LinearLayout.LayoutParams(-1,dp(55));rb.bottomMargin=dp(20);contentBox.addView(rescueBar,rb);
+  rescueBar.setOnClickListener(v->requestRescue());rescueBar.setOnTouchListener((v,e)->tileTouch(v,e));LinearLayout.LayoutParams rb=new LinearLayout.LayoutParams(-1,dp(55));rb.bottomMargin=dp(20);contentBox.addView(rescueBar,rb);
   setContentView(root);
  }
  void showForm(){
@@ -132,7 +133,7 @@ public class MainActivity extends Activity {
   section("01  •  IDENTIFIQUE SUA MOTO","Escolha a fabricante, modelo e ano.");
   LinearLayout vehicle=contentBox;
   brand=spinner(brands);model=spinner(new String[]{"Selecione a marca primeiro"});brand.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,View v,int pos,long id){updateModels();}});otherModel=edit("Outro modelo, se necessário");year=edit("Ano de fabricação");year.setInputType(2);km=edit("Quilometragem (opcional)");km.setInputType(2);
-  LinearLayout garageActions=new LinearLayout(this);garageActions.setOrientation(LinearLayout.HORIZONTAL);contentBox.addView(garageActions);LinearLayout beforeGarage=contentBox;contentBox=vertical();Button saveBike=button("＋  SALVAR MOTO",this::saveGarage);saveBike.setBackground(rounded(0xff2a222b,0xff7a3542,13));garageActions.addView(contentBox,new LinearLayout.LayoutParams(0,-2,1));contentBox=vertical();Button garage=button("⌑  MINHA GARAGEM",this::openGarage);garage.setBackground(rounded(0xff252b35,0xff434b59,13));LinearLayout.LayoutParams garagelp=new LinearLayout.LayoutParams(0,-2,1);garagelp.leftMargin=dp(8);garageActions.addView(contentBox,garagelp);contentBox=beforeGarage;
+  LinearLayout garageActions=new LinearLayout(this);garageActions.setOrientation(LinearLayout.HORIZONTAL);contentBox.addView(garageActions);LinearLayout beforeGarage=contentBox;contentBox=vertical();Button saveBike=button("＋  SALVAR MOTO",this::saveGarage);saveBike.setBackground(rounded(0xff2a222b,0xff7a3542,26));garageActions.addView(contentBox,new LinearLayout.LayoutParams(0,-2,1));contentBox=vertical();Button garage=button("⌑  MINHA GARAGEM",this::openGarage);garage.setBackground(rounded(0xff252b35,0xff434b59,26));LinearLayout.LayoutParams garagelp=new LinearLayout.LayoutParams(0,-2,1);garagelp.leftMargin=dp(8);garageActions.addView(contentBox,garagelp);contentBox=beforeGarage;
   endSection(stages);
   section("02  •  O QUE ACONTECEU?","Marque os sintomas para orientar o atendimento.");
   LinearLayout defects=contentBox;issuesBox=vertical();contentBox.addView(issuesBox);
