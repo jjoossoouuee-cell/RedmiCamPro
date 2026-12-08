@@ -58,13 +58,13 @@ public class MainActivity extends Activity {
   name.setText(styled);names.addView(name);
   names.addView(text("OFICINA DE MOTOS  /  ATENDIMENTO",10,MUTED,true));
   header.addView(names,new LinearLayout.LayoutParams(0,-2,1));
-  TextView badge=text("● ONLINE",10,0xffd2e9d7,true);badge.setPadding(dp(10),dp(7),dp(10),dp(7));badge.setBackground(rounded(0xff183025,0xff31543e,30));header.addView(badge);
+  TextView badge=text("ORÇAMENTO",10,0xffe8d9df,true);badge.setPadding(dp(10),dp(7),dp(10),dp(7));badge.setBackground(rounded(0xff34252d,0xff6a3d4b,30));header.addView(badge);
   contentBox.addView(header);space(contentBox,16);
   LinearLayout hero=vertical();hero.setPadding(dp(20),dp(19),dp(20),dp(19));
   android.graphics.drawable.GradientDrawable heroBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,new int[]{0xff421d28,0xff22232c,0xff11141b});
   heroBg.setCornerRadius(dp(24));heroBg.setStroke(dp(1),0xff673743);hero.setBackground(heroBg);
   TextView kicker=text("SAM MOTTO'S  /  SERVIÇOS",11,0xffff9caa,true);kicker.setLetterSpacing(.12f);hero.addView(kicker);
-  TextView headline=text("SUA MOTO.\\nNOSSO CUIDADO.",29,WHITE,true);headline.setLineSpacing(0,.96f);hero.addView(headline);
+  TextView headline=text("SUA MOTO.\nNOSSO CUIDADO.",29,WHITE,true);headline.setLineSpacing(0,.96f);hero.addView(headline);
   hero.addView(text("Diagnóstico e orçamento com atendimento direto da oficina.",13,0xffd7d8de,false));
   space(hero,9);LinearLayout stat=new LinearLayout(this);stat.setGravity(Gravity.CENTER_VERTICAL);
   TextView step=text("01",24,0xffff5268,true);stat.addView(step);
