@@ -3,7 +3,7 @@
 <h1>◈ Rotacam</h1><div class="actions"><button onclick="toggleDay()">☀️ Modo claro / escuro</button><button onclick="toggleTerrain()">🛣️ Alternar relevo</button></div><div class="muted">Entregas inteligentes • GPS e comandas</div>
 <div class="card stats"><div class="stat"><b id="qty">0</b><span class="muted">Pendentes</span></div><div class="stat"><b id="distance">—</b><span class="muted">Km de trajeto</span></div><div class="stat"><b id="fuelCost">—</b><span class="muted">Combustível</span></div></div>
 <div class="card"><h2>📷 Adicionar comanda</h2><div class="actions"><button class="primary" onclick="Native.scan()">📷 Fotografar e ler comanda</button></div><button onclick="Native.pick()">🖼️ Ler foto da galeria</button><details><summary>📄 Ver todo o texto reconhecido</summary><pre id="rawOcr" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:250px;overflow:auto">Aguardando foto...</pre></details><div id="ocr" class="muted">OCR no próprio celular: fotografe, confira os dados reconhecidos e salve o pedido.</div>
-<label>Número do pedido</label><input id="num" placeholder="Ex.: 4521"><label>Cliente</label><input id="name" placeholder="Nome"><label>Endereço de RETIRADA (restaurante)</label><input id="pickup" placeholder="Nome e endereço do restaurante"><label>Rua / avenida da ENTREGA</label><input id="street" placeholder="Ex.: Rua das Flores"><label>Endereço completo da ENTREGA</label><input id="addr" placeholder="Rua, número, bairro, cidade, UF"><label>Número do imóvel</label><input id="houseNumber" placeholder="Ex.: 145"><label>Andar / apartamento / bloco</label><input id="floor" placeholder="Ex.: 3º andar, ap. 32, bloco B"><label>Bairro</label><input id="district" placeholder="Ex.: Zona 7"><label>Cidade</label><input id="city" placeholder="Ex.: Maringá"><label>Estado (UF)</label><input id="state" placeholder="Ex.: PR" maxlength="2"><label>Referência / observações</label><input id="reference" placeholder="Ex.: portão lateral, casa dos fundos"><label>Localizador</label><input id="locator" placeholder="Código"><label>Pagamento</label><select id="pay"><option>Pago no app</option><option>PIX</option><option>Cartão</option><option>Dinheiro</option><option>Outro</option></select><button class="primary" style="width:100%" onclick="add()">＋ Salvar pedido</button></div>
+<label>Número do pedido</label><input id="num" placeholder="Ex.: 4521"><label>Cliente</label><input id="name" placeholder="Nome"><label>Telefone do cliente</label><input id="phone" type="tel" placeholder="(44) 99999-9999"><label>Estabelecimento</label><input id="merchant" placeholder="Nome do restaurante ou loja"><label>Endereço de RETIRADA (restaurante)</label><input id="pickup" placeholder="Nome e endereço do restaurante"><label>Rua / avenida da ENTREGA</label><input id="street" placeholder="Ex.: Rua das Flores"><label>Endereço completo da ENTREGA</label><input id="addr" placeholder="Rua, número, bairro, cidade, UF"><label>Número do imóvel</label><input id="houseNumber" placeholder="Ex.: 145"><label>Andar / apartamento / bloco</label><input id="floor" placeholder="Ex.: 3º andar, ap. 32, bloco B"><label>Bairro</label><input id="district" placeholder="Ex.: Zona 7"><label>Cidade</label><input id="city" placeholder="Ex.: Maringá"><label>Estado (UF)</label><input id="state" placeholder="Ex.: PR" maxlength="2"><label>Referência / observações</label><input id="reference" placeholder="Ex.: portão lateral, casa dos fundos"><label>Localizador</label><input id="locator" placeholder="Código"><label>Total da comanda (R$)</label><input id="total" inputmode="decimal" placeholder="Ex.: 104,80"><label>Pagamento</label><select id="pay"><option>Pago no app</option><option>PIX</option><option>Cartão</option><option>Dinheiro</option><option>Outro</option></select><button class="primary" style="width:100%" onclick="add()">＋ Salvar pedido</button></div>
 <div class="card"><h2>🧭 GPS e rota</h2><div class="actions"><button onclick="Native.gps()">⌖ Obter GPS</button><button class="primary" onclick="sort()">↗ Organizar entregas</button></div><p id="gpsText" class="muted">GPS ainda não capturado</p><div id="map"></div><div class="actions"><button onclick="map&&pos&&map.setView([pos.lat,pos.lon],16)">⌖ Centralizar GPS</button><button onclick="fitRoute()">▱ Mostrar rota completa</button><button class="primary" onclick="openNativeGoogleMap()">🗺️ Google Maps dentro do Rotacam</button></div><div class="muted" id="terrainNote">Mapa de ruas. Consulte o estado real do pavimento antes de seguir.</div><div id="turnInstruction" style="font-size:20px;font-weight:800;padding:12px 0" aria-live="polite">Aguardando rota</div><div class="actions"><button onclick="toggleVoice()" id="voiceBtn">🔊 Voz ligada</button><button onclick="openNextGoogleMaps()">↗ Navegar no Google Maps</button></div><div id="navStatus" class="muted">Aguardando GPS e pedidos.</div><div class="actions"><button class="primary" onclick="startRoute()">▶ Iniciar rota no app</button><button onclick="stopRoute()">■ Parar rota</button></div><div class="actions"><button onclick="nextStop()">✓ Confirmar parada</button><button onclick="drawRoute()">↻ Atualizar trajeto</button></div><div style="display:flex;gap:8px"><div style="flex:1"><label>Km por litro</label><input id="cons" type="number" value="35" onchange="save();render()"></div><div style="flex:1"><label>Gasolina R$/L</label><input id="price" type="number" value="6" onchange="save();render()"></div></div><p class="muted">Trajeto calculado por serviço online de rotas. Orientações por voz disponíveis quando compatíveis com o aparelho; sem informações de trânsito em tempo real. Confira as ruas antes de sair.</p></div>
 <div class="card"><h2>📦 Lista de entregas</h2><div id="orders" class="muted">Nenhuma entrega ainda</div></div>
 <footer><button class="primary" onclick="window.scrollTo({top:0,behavior:'smooth'})">＋ Adicionar entrega</button></footer>
@@ -11,7 +11,7 @@
 let orders=[],pos=null,startingPoint=null,dayMode=false,terrainMode=false,baseLayer=null,navActive=false,map=null,routeLine=null,markers=[],gpsMarker=null,routeKm=0,routeDuration=0,routeBusy=false,lastReroute=0,routePoints=[],gpsUpdatedAt=0,routeBounds=null,routeRequestId=0,routeSteps=[],voiceOn=true,lastSpokenStep=-1,currentStops=[],geocodeLastAt=0;try{orders=JSON.parse(localStorage.getItem('orders')||'[]');pos=JSON.parse(localStorage.getItem('pos')||'null');document.getElementById('cons').value=localStorage.getItem('cons')||35;document.getElementById('price').value=localStorage.getItem('price')||6}catch(e){}
 const el=id=>document.getElementById(id);function save(){localStorage.setItem('orders',JSON.stringify(orders));localStorage.setItem('pos',JSON.stringify(pos));localStorage.setItem('cons',el('cons').value);localStorage.setItem('price',el('price').value)}
 function clean(x){return String(x||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function add(){let a=el('addr').value.trim();if(!a&&el('street').value.trim())a=[el('street').value.trim(),el('houseNumber').value.trim(),el('district').value.trim(),[el('city').value.trim(),el('state').value.trim()].filter(Boolean).join(' - ')].filter(Boolean).join(', ');if(!a){alert('Informe o endereço de ENTREGA');return}let pickup=el('pickup').value.trim();let street=el('street').value.trim(),city=el('city').value.trim(),state=el('state').value.trim();if(street)a=[street,el('houseNumber').value.trim(),el('district').value.trim(),city&&state?city+' - '+state:city||state].filter(Boolean).join(', ');if(!/\b(?:rua|avenida|av\.|travessa|alameda|rodovia|estrada|praça|praca|viela|ruela)\b/i.test(a)&&!/^[-\d.]+\s*[,; ]\s*[-\d.]+$/.test(a)){if(!confirm('Não reconheci uma rua no endereço de entrega. Deseja salvar mesmo assim?'))return}let houseNumber=el('houseNumber').value.trim(),floor=el('floor').value.trim(),district=el('district').value.trim(),reference=el('reference').value.trim();orders.push({id:Date.now()+Math.random(),num:el('num').value,name:el('name').value,addr:a,pickup,street,city,state,houseNumber,floor,district,reference,rawOcr:el('rawOcr').textContent,locator:el('locator').value,pay:el('pay').value,done:false});for(let k of ['num','name','addr','street','city','state','locator','houseNumber','floor','district','reference'])el(k).value='';save();render();if(pos)sort();else if(window.Native&&Native.gps)Native.gps()}
+function add(){let a=el('addr').value.trim();if(!a&&el('street').value.trim())a=[el('street').value.trim(),el('houseNumber').value.trim(),el('district').value.trim(),[el('city').value.trim(),el('state').value.trim()].filter(Boolean).join(' - ')].filter(Boolean).join(', ');if(!a){alert('Informe o endereço de ENTREGA');return}let pickup=el('pickup').value.trim();let phone=el('phone').value.trim(),merchant=el('merchant').value.trim(),total=el('total').value.trim();let street=el('street').value.trim(),city=el('city').value.trim(),state=el('state').value.trim();if(street)a=[street,el('houseNumber').value.trim(),el('district').value.trim(),city&&state?city+' - '+state:city||state].filter(Boolean).join(', ');if(!/\b(?:rua|avenida|av\.|travessa|alameda|rodovia|estrada|praça|praca|viela|ruela)\b/i.test(a)&&!/^[-\d.]+\s*[,; ]\s*[-\d.]+$/.test(a)){if(!confirm('Não reconheci uma rua no endereço de entrega. Deseja salvar mesmo assim?'))return}let houseNumber=el('houseNumber').value.trim(),floor=el('floor').value.trim(),district=el('district').value.trim(),reference=el('reference').value.trim();orders.push({id:Date.now()+Math.random(),num:el('num').value,name:el('name').value,phone,merchant,total,addr:a,pickup,street,city,state,houseNumber,floor,district,reference,rawOcr:el('rawOcr').textContent,locator:el('locator').value,pay:el('pay').value,done:false});for(let k of ['num','name','phone','merchant','total','pickup','addr','street','city','state','locator','houseNumber','floor','district','reference'])el(k).value='';save();render();if(pos)sort();else if(window.Native&&Native.gps)Native.gps()}
 function done(id){let o=orders.find(x=>x.id===id);if(o)o.done=!o.done;save();render();drawRoute()}
 function remove(id){if(!confirm('Excluir pedido?'))return;orders=orders.filter(x=>x.id!==id);save();render();drawRoute()}
 async function nav(id){let o=orders.find(x=>x.id===id);if(!o)return;el('map').scrollIntoView({behavior:'smooth'});el('navStatus').textContent='Localizando destino...';try{if(o.lat==null){let p=await geocodeAddress(o.addr);if(p){o.lat=p.lat;o.lon=p.lon;save()}}drawMarkers();if(o.lat!=null&&map){map.setView([o.lat,o.lon],16);el('navStatus').textContent='Destino marcado: '+o.addr}else{el('navStatus').textContent='Endereço não localizado. Confira rua, número, cidade e UF; depois tente novamente.'}}catch(e){el('navStatus').textContent='Falha ao localizar: '+e.message}}
@@ -43,77 +43,89 @@ window.gpsStatus=m=>{el('gpsText').textContent=m};window.scanStatus=m=>{el('ocr'
 window.scanResult=text=>{
  const raw=String(text||'').replace(/\r/g,'').replace(/[：﹕]/g,':').replace(/[‐‑‒–—]/g,'-');
  const lines=raw.split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
- const clean=x=>String(x||'').replace(/^[\s:;#\-–|]+|[\s|]+$/g,'').trim();
- const label=(re)=>{
-   for(let i=0;i<lines.length;i++){
-     const m=lines[i].match(re);
-     if(m){const tail=clean(lines[i].slice(m[0].length));return tail||clean(lines[i+1]||'');}
-   }
-   return '';
- };
- const labeled=(re)=>{const m=raw.match(re);return m?clean(m[1]):'';};
+ const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const clean=x=>String(x||'').replace(/^[\s:*#\-|]+|[\s*|]+$/g,'').trim();
  const streetRe=/\b(?:rua|r\.|avenida|av\.?|travessa|tv\.?|alameda|al\.?|rodovia|rod\.?|estrada|est\.?|praça|praca|pç\.?|viela|ruela|quadra|qd\.?)\s+[\p{L}\d]/iu;
- const addressLabel=/^(?:(?:endere[cç]o|local|logradouro)\s*(?:de\s*|para\s*|do\s*)?(?:entrega|cliente|destinat[aá]rio)|entregar\s*(?:em|para)|entrega\s*(?:em|para)|destino|dados\s*do\s*cliente|end\.\s*entrega|end\.\s*cliente)\s*[:\-]?\s*/i;
+ const phoneRe=/\(?\d{2}\)?\s*9?\d{4}[-.\s]?\d{4}/;
+ const orderStart=/^(?:pedido|comanda|order|senha)\s*(?:n[º°o.]*)?\s*[:#-]?\s*(\d{1,8})\b/i;
+ const itemStart=/^(?:qtd\.?|descri[cç][aã]o|pre[cç]o|total|taxa\s*de\s*entrega|forma\s*de\s*pagamento|caixa|site\s*pedidos)\b/i;
+ const label=(re)=>{for(let i=0;i<lines.length;i++){const m=lines[i].match(re);if(m){let v=clean(lines[i].slice(m[0].length));return v||clean(lines[i+1]||'')}}return ''};
+ const addressLabel=/^(?:(?:endere[cç]o|local|logradouro)\s*(?:de\s*|para\s*|do\s*)?(?:entrega|cliente|destinat[aá]rio)|entregar\s*(?:em|para)|entrega\s*(?:em|para)|destino|end\.\s*(?:entrega|cliente))\s*[:\-]?\s*/i;
  const pickupLabel=/^(?:(?:endere[cç]o|local)\s*(?:de\s*)?(?:retirada|coleta|origem)|retirada\s*em|coleta\s*em|estabelecimento|restaurante|loja|origem)\s*[:\-]?\s*/i;
- const addressLine=lines.findIndex(x=>addressLabel.test(x));
- const pickupLine=lines.findIndex(x=>pickupLabel.test(x));
- const near=(index,range=4)=>index<0?[]:lines.slice(index,Math.min(lines.length,index+range));
- const streetLines=lines.filter(x=>streetRe.test(x));const pickupCut=pickupLine>=0?pickupLine:0;const deliveryCut=addressLine>=0?addressLine:lines.length;const deliverySection=addressLine>=0?lines.slice(addressLine,Math.min(lines.length,addressLine+12)):lines.slice(Math.min(lines.length,pickupCut+1));
- const strip=x=>clean(x).replace(/^(?:endere[cç]o|destino|entrega|retirada)\s*[:\-–]\s*/i,'');
- let address=strip(label(addressLabel));
- let pickup=strip(label(pickupLabel));
- if(!streetRe.test(address)){
-   const candidates=near(addressLine,5).filter(x=>streetRe.test(x)&&!pickupLabel.test(x));
-   if(candidates.length)address=strip(candidates[0]);
-   else if(streetLines.length>1)address=strip(streetLines[streetLines.length-1]);else if(streetLines.length===1&&pickupLine<0)address=strip(streetLines[0]);
+ const orderIdx=lines.findIndex(x=>orderStart.test(x));
+ const streetIndices=lines.map((x,i)=>streetRe.test(x)?i:-1).filter(i=>i>=0);
+ const customerIdx=lines.findIndex((x,i)=>i>0&&i<(orderIdx<0?lines.length:orderIdx)&&
+   (/^(?:cliente|destinat[aá]rio|recebedor|consumidor|nome)\s*:/i.test(x)||
+    (phoneRe.test(x)&&!streetRe.test(x))||
+    (/^[\p{L}\s]{12,}$/u.test(x)&&x.split(/\s+/).length>=3&&streetIndices.some(j=>j<i))));
+ const deliveryLabelIdx=lines.findIndex(x=>addressLabel.test(x));
+ const pickupLabelIdx=lines.findIndex(x=>pickupLabel.test(x));
+ const splitAt=customerIdx>=0?customerIdx:deliveryLabelIdx>=0?deliveryLabelIdx:(streetIndices.length>1?streetIndices[1]:-1);
+ const headerEnd=splitAt>=0?splitAt:(orderIdx>=0?orderIdx:Math.min(lines.length,8));
+ const destinationEnd=orderIdx>=0?orderIdx:lines.length;
+ const header=lines.slice(0,headerEnd),dest=lines.slice(Math.max(0,splitAt),destinationEnd);
+ const headerStreets=header.filter(x=>streetRe.test(x)),destStreets=dest.filter(x=>streetRe.test(x));
+ const takeStreet=(arr)=>arr.find(x=>streetRe.test(x))||'';
+ const extractStreet=x=>{let m=x.match(streetRe);return m?clean(x.slice(m.index).replace(/^\*+/,'').replace(/\*+$/,'')):''};
+ let pickup=extractStreet(takeStreet(headerStreets));
+ let address=extractStreet(takeStreet(destStreets));
+ if(!pickup&&pickupLabelIdx>=0)pickup=extractStreet(lines[pickupLabelIdx].replace(pickupLabel,'')||lines[pickupLabelIdx+1]||'');
+ if(!address&&deliveryLabelIdx>=0)address=extractStreet(lines[deliveryLabelIdx].replace(addressLabel,'')||lines[deliveryLabelIdx+1]||'');
+ if(!address&&streetIndices.length===1&&pickupLabelIdx<0&&customerIdx<0)address=extractStreet(lines[streetIndices[0]]);
+ if(!pickup&&streetIndices.length>1)pickup=extractStreet(lines[streetIndices[0]]);
+ if(!address&&streetIndices.length>1)address=extractStreet(lines[streetIndices[streetIndices.length-1]]);
+ if(norm(address)===norm(pickup)){address='';}
+ // The destination may continue on the next printed line.
+ const addrIndex=lines.findIndex((x,i)=>i>=Math.max(0,splitAt)&&extractStreet(x)===address);
+ const continuation=addrIndex>=0?lines.slice(addrIndex+1,Math.min(destinationEnd,addrIndex+4)).filter(x=>!itemStart.test(x)&&!orderStart.test(x)&&!phoneRe.test(x)):[];
+ const addressBlock=[address,...continuation].join(', ').replace(/\*+/g,' ').replace(/\s+/g,' ').trim();
+ const streetPart=address.match(streetRe);
+ let street=streetPart?clean(address.slice(streetPart.index).split(/\s*,\s*(?=\d{1,6}\b|bairro\b|jd\.?|jardim\b)/i)[0]):'';
+ street=street.replace(/\s+\d{1,6}[A-Za-z]?\s*$/,'').trim();
+ const numberMatch=addressBlock.match(/(?:^|,|\s)\s*(\d{1,6}[A-Za-z]?)\s*(?:,|\b)/);
+ let houseNumber=numberMatch?numberMatch[1]:'';
+ const districtMatch=addressBlock.match(/(?:bairro|jd\.?|jardim|vila|parque|conj(?:unto)?|residencial)\s+([\p{L}\d][\p{L}\d\s.'-]*?)(?=,\s*(?:sarandi|maring[aá]|[A-Z]{2}\b)|,|$)/iu);
+ let district=districtMatch?clean(districtMatch[0]):'';
+ // If a continuation line is "Nações, Sarandi, PR", the first term is the district.
+ const nextLine=addrIndex>=0?lines[addrIndex+1]||'':'';
+ if(!district&&nextLine&&/,/.test(nextLine)&&!streetRe.test(nextLine))district=clean(nextLine.split(',')[0]).replace(/^[*]+|[*]+$/g,'');
+ const ufMatch=addressBlock.match(/\b(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/i);
+ let state=ufMatch?ufMatch[1].toUpperCase():'';
+ const cityMatch=addressBlock.match(/,\s*([\p{L}][\p{L}\s.'-]{2,35}?)\s*[,/-]\s*(?:PR|SP|SC|RS|MG|RJ|BA|GO|MT|MS|DF|ES|PA|PE|CE|PB|RN|AL|SE|TO|RO|AC|AM|RR|AP|PI|MA)\b/iu);
+ let city=cityMatch?clean(cityMatch[1]):'';
+ if(!city){const m=addressBlock.match(/\b(Sarandi|Maring[aá])\b/i);if(m)city=m[1]}
+ if(!state&&city&&/sarandi|maringa|maringá/i.test(city))state='PR';
+ const merchant=header.find((x,i)=>i<3&&!streetRe.test(x)&&!phoneRe.test(x)&&!itemStart.test(x))||'';
+ const customerLabel=label(/^(?:cliente|destinat[aá]rio|recebedor|consumidor|nome(?:\s*do\s*cliente)?)\s*[:\-]?\s*/i);
+ let name=customerLabel;
+ if(!name&&customerIdx>=0){
+   const candidate=lines[customerIdx].replace(phoneRe,'').replace(/^\*+|\*+$/g,'').trim();
+   if(candidate.split(/\s+/).length>=2&&!streetRe.test(candidate))name=candidate;
  }
- if(!streetRe.test(pickup)){
-   const candidates=near(pickupLine,5).filter(x=>streetRe.test(x));
-   if(candidates.length)pickup=strip(candidates[0]);
-   else if(streetLines.length>1)pickup=strip(streetLines[0]);
- }
- if(address.toLowerCase()===pickup.toLowerCase())pickup='';
- const context=addressLine>=0?deliverySection.filter((x,i)=>i===0||!pickupLabel.test(x)):streetLines.length>1?lines.slice(Math.max(0,lines.lastIndexOf(streetLines[streetLines.length-1])),Math.max(0,lines.lastIndexOf(streetLines[streetLines.length-1]))+8):[];
- const addrContext=[address,...context].filter(Boolean).join('\n');
- const valueFrom=(re)=>{const m=addrContext.match(re);return m?clean(m[1]):'';};
- const streetMatch=address.match(streetRe);
- let street=streetMatch?address.slice(streetMatch.index):'';
- street=street.split(/\s*,\s*(?=\d{1,6}\b|n[º°o.]|bairro\b|[\p{L}]+(?:\s*[-/]\s*[A-Z]{2})?$)/iu)[0];
- street=clean(street.replace(/\s+(?:n[º°o.]?\s*)?\d{1,6}[A-Za-z]?\s*$/i,''));
- let houseNumber=valueFrom(/(?:^|[\s,])(?:n[úu]mero\s*(?:do\s*im[oó]vel|da\s*casa)?|n[º°o.]?|nro\.?)\s*[:#-]?\s*(\d{1,6}[A-Za-z]?)(?=\b|$)/im);
- if(!houseNumber){const m=address.match(/,\s*(\d{1,6}[A-Za-z]?)(?=\b|[,\s]|$)/);if(m)houseNumber=m[1];}
- if(!houseNumber){const m=address.match(/\b(?:rua|avenida|av\.?|travessa|alameda)[^\n,]*\s+(\d{1,6}[A-Za-z]?)\s*(?:,|$)/i);if(m)houseNumber=m[1];}
- const district=valueFrom(/(?:^|[\n,])\s*(?:bairro|jd\.?|jardim|vila|zona)\s*[:\-]?\s*([^\n,]+)/im)||
-   (address.match(/\bbairro\s*[:\-]?\s*([^,\n]+)/i)||[])[1]||'';
- const explicitCity=valueFrom(/(?:^|[\n,])\s*(?:cidade|munic[ií]pio)\s*[:\-]\s*([^\n,]+)/im);
- const cityUf=(addrContext.match(/(?:^|[,\n])\s*([\p{L}][\p{L}\s.'-]{2,35}?)\s*[-/]\s*([A-Z]{2})\s*(?:$|[,\n])/imu)||[]);
- let city=explicitCity||cityUf[1]||'';
- let state=valueFrom(/(?:^|[\n,])\s*(?:estado|uf)\s*[:\-]\s*([A-Z]{2})\b/im)||cityUf[2]||'';
- if(city.includes(' - ')){const bits=city.split(/\s*[-/]\s*/);city=bits[0];if(!state)state=bits[1]||'';}
- if(!state){const m=addrContext.match(/(?:,\s*|\s+)(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b/i);if(m)state=m[1];}
- city=clean(city).replace(/\s*[-/]\s*[A-Z]{2}$/,'');
- state=/^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/i.test(state)?state.toUpperCase():'';
- const floor=labeled(/(?:andar|apartamento|apto|bloco|torre|sala)\s*[:#-]?\s*([^\n]+)/i);
- const reference=labeled(/(?:refer[eê]ncia|complemento|observa[cç][aã]o|instru[cç][oõ]es)\s*[:\-]\s*([^\n]+)/i);
- const num=labeled(/(?:pedido|order|comanda|senha|n[úu]mero\s*do\s*pedido)\s*(?:n[º°o.]*)?\s*[:#-]\s*([A-Z0-9-]{2,})/i);
- const name=label(/^(?:cliente|destinat[aá]rio|recebedor|consumidor|nome\s*(?:do\s*cliente|do\s*destinat[aá]rio|para\s*entrega)?|entregar\s*para|pedido\s*para)\s*[:\-]?\s*/i);
- const locator=labeled(/(?:localizador|c[oó]digo\s*(?:de\s*entrega)?|pin|c[oó]digo\s*de\s*confirma[cç][aã]o)\s*[:#-]\s*([A-Z0-9-]{3,})/i);
- const set=(id,v)=>{if(v)el(id).value=clean(v)};
- for(const id of ['num','name','addr','street','houseNumber','floor','district','city','state','reference','locator'])el(id).value='';
- set('num',num);if(name&&!streetRe.test(name))set('name',name);
- set('locator',locator);set('pickup',pickup);
- set('street',street);set('houseNumber',houseNumber);
- set('district',district.replace(/^bairro\s*/i,''));set('city',city);set('state',state);
- set('floor',floor);set('reference',reference);
- const composed=[street,houseNumber,district,city&&state?city+' - '+state:city||state].filter(Boolean).join(', ');
- set('addr',composed||address);if(!street&&pickup&&address&&address.toLowerCase()===pickup.toLowerCase())el('addr').value='';
- const pay=label(/^(?:pagamento|forma\s*de\s*pagamento)\s*[:\-–]?\s*/i).toLowerCase();
- if(pay)el('pay').value=pay.includes('pix')?'PIX':pay.includes('dinheiro')?'Dinheiro':pay.includes('cart')?'Cartão':'Pago no app';
+ if(!name&&customerIdx>0&&phoneRe.test(lines[customerIdx])){const candidate=lines[customerIdx-1];if(!streetRe.test(candidate))name=candidate}
+ name=clean(name).replace(phoneRe,'').trim();
+ const phoneMatch=dest.join(' ').match(phoneRe);
+ const phone=phoneMatch?phoneMatch[0]:'';
+ const orderMatch=lines.map(x=>x.match(orderStart)).find(Boolean);
+ const num=orderMatch?orderMatch[1]:'';
+ const totalMatches=[...raw.matchAll(/(?:total\s*a\s*pagar|valor\s*total|total)\s*(?:r\$)?\s*[:\-]?\s*(?:r\$)?\s*(\d{1,5}[.,]\d{2})/gi)];
+ const total=totalMatches.length?totalMatches[totalMatches.length-1][1]:'';
+ const payment=label(/^(?:forma\s*de\s*pagamento|pagamento)\s*[:\-]?\s*/i).toLowerCase();
+ const floorMatch=dest.join(' ').match(/\b(?:apto\.?|apartamento|bloco|torre|sala|andar)\s*[:#-]?\s*([\p{L}\d-]+)/iu);
+ const reference=label(/^(?:refer[eê]ncia|complemento|observa[cç][aã]o|instru[cç][oõ]es)\s*[:\-]\s*/i);
+ const fields=['num','name','phone','merchant','total','pickup','addr','street','houseNumber','floor','district','city','state','reference','locator'];
+ for(const id of fields)el(id).value='';
+ const put=(id,v)=>{if(v)el(id).value=clean(v)};
+ put('num',num);put('name',name);put('phone',phone);put('merchant',merchant);put('total',total);
+ put('pickup',pickup);put('street',street);put('houseNumber',houseNumber);
+ put('district',district);put('city',city);put('state',state);put('floor',floorMatch?floorMatch[0]:'');put('reference',reference);
+ put('addr',[street,houseNumber,district,city&&state?city+' - '+state:city||state].filter(Boolean).join(', ')||addressBlock);
+ if(payment)el('pay').value=payment.includes('pix')?'PIX':payment.includes('dinheiro')?'Dinheiro':payment.includes('cart')?'Cartão':'Pago no app';
  el('rawOcr').textContent=raw;
- const found=[num,name,street,houseNumber,district,city,state,pickup,locator].filter(Boolean).length;
- el('ocr').textContent=(street?'✓ Foto analisada':'⚠ Rua não identificada')+' • '+found+'/9 campos encontrados. '+(street?'Confira os campos separados antes de salvar; modelos de comandas diferentes podem exigir correção manual.':'Fotografe a comanda inteira, bem iluminada e sem reflexos. Campos ilegíveis ficam vazios.');
- if(street&&!pos&&window.Native&&Native.gps)Native.gps();
+ const incomplete=!street||!houseNumber||!city;
+ el('ocr').textContent=(incomplete?'⚠ Confira a entrega antes de salvar.':'✓ Comanda analisada.')+' Cliente: '+(name||'não identificado')+' • Retirada: '+(pickup?'identificada':'não identificada')+' • Destino: '+(street?'identificado':'não identificado')+'. Campos extraídos automaticamente; confirme os dados com o papel.';
+ if(!pos&&window.Native&&Native.gps)Native.gps();
 };
-function render(){let p=orders.filter(o=>!o.done);el('qty').textContent=p.length;let d=0,at=pos;if(at){for(let o of p){if(o.lat!=null){d+=hav(at,o);at=o}}}let km=routeKm||d;el('distance').textContent=km?km.toFixed(1):'—';el('fuelCost').textContent=km?'R$ '+(km/Math.max(1,+el('cons').value)*(+el('price').value)).toFixed(2):'—';el('orders').innerHTML=orders.length?orders.map((o,i)=>'<div class="order"><strong>'+(i+1)+'. '+clean(o.name||'Cliente')+' • #'+clean(o.num)+'</strong><p>📍 '+clean(o.addr)+'<br>Retirada: '+clean(o.pickup||'Não informada')+'<br>Número: '+clean(o.houseNumber||'—')+' • '+clean(o.floor||'Sem andar')+'<br>Bairro: '+clean(o.district||'—')+'<br>Referência: '+clean(o.reference||'—')+'<br>Localizador: '+clean(o.locator)+' • '+clean(o.pay)+(o.done?' • ENTREGUE':'')+'</p><div class="actions"><button onclick="nav('+o.id+')">↗ GPS</button><button onclick="done('+o.id+')">'+(o.done?'Reabrir':'✓ Entregue')+'</button><button onclick="remove('+o.id+')">Excluir</button></div></div>').join(''):'Nenhuma entrega ainda';if(pos)el('gpsText').textContent='GPS: '+pos.lat.toFixed(5)+', '+pos.lon.toFixed(5)}
+function render(){let p=orders.filter(o=>!o.done);el('qty').textContent=p.length;let d=0,at=pos;if(at){for(let o of p){if(o.lat!=null){d+=hav(at,o);at=o}}}let km=routeKm||d;el('distance').textContent=km?km.toFixed(1):'—';el('fuelCost').textContent=km?'R$ '+(km/Math.max(1,+el('cons').value)*(+el('price').value)).toFixed(2):'—';el('orders').innerHTML=orders.length?orders.map((o,i)=>'<div class="order"><strong>'+(i+1)+'. '+clean(o.name||'Cliente')+' • #'+clean(o.num)+'</strong><p>📍 '+clean(o.addr)+'<br>📞 '+clean(o.phone||'Não informado')+'<br>🏪 '+clean(o.merchant||'Estabelecimento não identificado')+'<br>Retirada: '+clean(o.pickup||'Não informada')+'<br>Número: '+clean(o.houseNumber||'—')+' • '+clean(o.floor||'Sem andar')+'<br>Bairro: '+clean(o.district||'—')+'<br>Referência: '+clean(o.reference||'—')+'<br>Localizador: '+clean(o.locator)+' • '+clean(o.pay)+' • Total R$ '+clean(o.total||'—')+(o.done?' • ENTREGUE':'')+'</p><div class="actions"><button onclick="nav('+o.id+')">↗ GPS</button><button onclick="done('+o.id+')">'+(o.done?'Reabrir':'✓ Entregue')+'</button><button onclick="remove('+o.id+')">Excluir</button></div></div>').join(''):'Nenhuma entrega ainda';if(pos)el('gpsText').textContent='GPS: '+pos.lat.toFixed(5)+', '+pos.lon.toFixed(5)}
 if(localStorage.getItem('voiceOn')==='0'){voiceOn=false;el('voiceBtn').textContent='🔇 Voz desligada'}if(localStorage.getItem('day')==='1')toggleDay();if(localStorage.getItem('terrain')==='1')toggleTerrain();render();initMap();drawMarkers();if(pos&&orders.some(o=>o.lat!=null&&!o.done))drawRoute();
 </script></body></html>
