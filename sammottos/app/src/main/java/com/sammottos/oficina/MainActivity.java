@@ -16,6 +16,10 @@ public class MainActivity extends Activity {
  final int BG=0xff08090d,PANEL=0xff17191f,ORANGE=0xffed3045,WHITE=0xfff7f7f9,MUTED=0xffa3a9b5;
  final String[] brands={"Selecione a marca","Honda","Yamaha","Suzuki","Haojue","Shineray","Royal Enfield","BMW","Outra"};
  final String[] models={"Selecione o modelo","CG 160 Fan","CG 160 Titan","Bros 160","Biz 125","Pop 110i","XRE 300","CB 300F","Fazer 150","Factor 150","FZ25","Lander 250","Crosser 150","Neo 125","Outro modelo"};
+ final Map<String,String[]> catalog=new LinkedHashMap<>();
+ void initCatalog(){catalog.put("Honda",new String[]{"Selecione o modelo","Bros 160","XRE 300","CG 160 Fan","CG 160 Titan","CG 160 Start","Biz 125","Pop 110i","CB 300F","Outro modelo"});catalog.put("Yamaha",new String[]{"Selecione o modelo","Fazer 150","Fazer 250","Factor 150","Lander 250","Crosser 150","Neo 125","Outro modelo"});catalog.put("Suzuki",new String[]{"Selecione o modelo","Outro modelo"});catalog.put("Haojue",new String[]{"Selecione o modelo","Outro modelo"});catalog.put("Shineray",new String[]{"Selecione o modelo","Outro modelo"});catalog.put("Royal Enfield",new String[]{"Selecione o modelo","Outro modelo"});catalog.put("BMW",new String[]{"Selecione o modelo","Outro modelo"});catalog.put("Outra",new String[]{"Selecione o modelo","Outro modelo"});}
+ void updateModels(){String brandName=String.valueOf(brand.getSelectedItem());String[] options=catalog.containsKey(brandName)?catalog.get(brandName):new String[]{"Selecione a marca primeiro"};ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,options);model.setAdapter(a);}
+ String currentModel(){return value(otherModel).isEmpty()?String.valueOf(model.getSelectedItem()):value(otherModel);}
  final String[] issues={"Dificuldade para ligar","Motor falhando","Freio com problema","Troca de óleo","Relação / corrente","Problema elétrico","Barulho no motor","Revisão geral","Vazamento","Outro problema"};
  final String[] keys={"partida","falha","freio","oleo","corrente","eletrica","barulho","revisao","vazamento","outro"};
  android.content.SharedPreferences prefs;
@@ -34,7 +38,7 @@ public class MainActivity extends Activity {
  void endSection(LinearLayout parent){contentBox=parent;}
 
  int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
- @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("sam_mottos",MODE_PRIVATE);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);showForm();}
+ @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("sam_mottos",MODE_PRIVATE);initCatalog();getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);getWindow().getDecorView().setSystemUiVisibility(0);showForm();}
  TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);t.setPadding(0,dp(6),0,dp(6));return t;}
  LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
  void space(LinearLayout l,int n){View v=new View(this);l.addView(v,new LinearLayout.LayoutParams(1,dp(n)));}
@@ -83,7 +87,7 @@ public class MainActivity extends Activity {
   contentBox=stages;
   section("01  •  IDENTIFIQUE SUA MOTO","Escolha a fabricante, modelo e ano.");
   LinearLayout vehicle=contentBox;
-  brand=spinner(brands);model=spinner(models);otherModel=edit("Outro modelo, se necessário");year=edit("Ano de fabricação");year.setInputType(2);km=edit("Quilometragem (opcional)");km.setInputType(2);
+  brand=spinner(brands);model=spinner(new String[]{"Selecione a marca primeiro"});brand.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,View v,int pos,long id){updateModels();}});otherModel=edit("Outro modelo, se necessário");year=edit("Ano de fabricação");year.setInputType(2);km=edit("Quilometragem (opcional)");km.setInputType(2);
   LinearLayout garageActions=new LinearLayout(this);garageActions.setOrientation(LinearLayout.HORIZONTAL);contentBox.addView(garageActions);LinearLayout beforeGarage=contentBox;contentBox=vertical();Button saveBike=button("＋  SALVAR MOTO",this::saveGarage);saveBike.setBackground(rounded(0xff2a222b,0xff7a3542,13));garageActions.addView(contentBox,new LinearLayout.LayoutParams(0,-2,1));contentBox=vertical();Button garage=button("⌑  MINHA GARAGEM",this::openGarage);garage.setBackground(rounded(0xff252b35,0xff434b59,13));LinearLayout.LayoutParams garagelp=new LinearLayout.LayoutParams(0,-2,1);garagelp.leftMargin=dp(8);garageActions.addView(contentBox,garagelp);contentBox=beforeGarage;
   endSection(stages);
   section("02  •  O QUE ACONTECEU?","Marque os sintomas para orientar o atendimento.");
@@ -126,13 +130,13 @@ public class MainActivity extends Activity {
  String money(int cents){return NumberFormat.getCurrencyInstance(new Locale("pt","BR")).format(cents/100.0);}
  void refreshEstimate(){if(estimate==null)return;int min=0,max=0;boolean unpriced=false;for(int i:chosen){int a=prefs.getInt(keys[i]+"_min",-1),b=prefs.getInt(keys[i]+"_max",-1);if(a>=0&&b>=a){min+=a;max+=b;}else unpriced=true;}estimate.setText("Estimativa: "+(chosen.isEmpty()||unpriced?"sob avaliação":money(min)+" a "+money(max)));}
  String quote(){
-  String moto=brand.getSelectedItem()+" / "+(value(otherModel).isEmpty()?model.getSelectedItem():value(otherModel));
+  String moto=brand.getSelectedItem()+" / "+currentModel();
   StringBuilder problems=new StringBuilder();for(int i:chosen)problems.append("• ").append(issues[i]).append("\n");
   return "🏍️ *ORÇAMENTO — SAM MOTTO'S*\n\n*Cliente:* "+value(customer)+"\n*Contato:* "+value(phone)+"\n*Moto:* "+moto+"\n*Ano:* "+value(year)+"\n*Quilometragem:* "+value(km)+"\n*Bairro:* "+value(neighborhood)+"\n*Período:* "+period.getSelectedItem()+"\n*Data solicitada:* "+(requestedDate.isEmpty()?"A combinar":requestedDate)+"\n*Componentes:* "+(selectedComponents.isEmpty()?"Não especificados":android.text.TextUtils.join(", ",selectedComponents))+"\n\n*Problemas:*\n"+problems+"\n*Descrição:* "+value(description)+"\n\n*"+estimate.getText()+"*\n\nValores sujeitos a avaliação técnica e confirmação da oficina. Peças não incluídas, salvo indicação expressa.\n\nGostaria de confirmar o orçamento e agendar uma avaliação.";
  }
  void sendQuote(){
   if(brand.getSelectedItemPosition()==0||(model.getSelectedItemPosition()==0&&value(otherModel).isEmpty())||value(year).isEmpty()){toast("Informe marca, modelo e ano da moto");return;}
-  if(chosen.isEmpty()&&value(description).isEmpty()){toast("Selecione ou descreva o problema");return;}
+  if(chosen.isEmpty()&&selectedComponents.isEmpty()&&value(description).isEmpty()){toast("Selecione ou descreva o problema");return;}
   if(value(customer).isEmpty()||value(phone).replaceAll("\\D","").length()<10){toast("Informe nome e WhatsApp com DDD");return;}
   String number=prefs.getString("whatsapp","");if(!number.matches("55\\d{10,11}")){new AlertDialog.Builder(this).setTitle("Configure o WhatsApp da oficina").setMessage("O proprietário precisa configurar o número comercial antes de receber pedidos.").setPositiveButton("Configurar",(d,w)->showSettings()).setNegativeButton("Cancelar",null).show();return;}
   try{Intent intent=new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+number+"?text="+Uri.encode(quote())));startActivity(intent);}catch(Exception e){toast("Não foi possível abrir o WhatsApp: "+e.getMessage());}
@@ -160,13 +164,13 @@ public class MainActivity extends Activity {
  }
  void saveGarage(){
   if(brand==null||brand.getSelectedItemPosition()==0||value(year).isEmpty()||(model.getSelectedItemPosition()==0&&value(otherModel).isEmpty())){toast("Escolha marca, modelo e ano antes de salvar");return;}
-  String label=brand.getSelectedItem()+" • "+(value(otherModel).isEmpty()?model.getSelectedItem():value(otherModel))+" • "+value(year);
+  String label=brand.getSelectedItem()+" • "+currentModel()+" • "+value(year);
   try{org.json.JSONArray list=new org.json.JSONArray(prefs.getString("garage","[]"));for(int i=0;i<list.length();i++)if(label.equals(list.optString(i))){toast("Essa moto já está salva");return;}list.put(label);prefs.edit().putString("garage",list.toString()).apply();toast("Moto salva na garagem");}catch(Exception e){toast("Erro ao salvar garagem");}
  }
  void openGarage(){
   try{org.json.JSONArray arr=new org.json.JSONArray(prefs.getString("garage","[]"));if(arr.length()==0){toast("Sua garagem está vazia");return;}
    String[] options=new String[arr.length()];for(int i=0;i<arr.length();i++)options[i]=arr.getString(i);
-   new AlertDialog.Builder(this).setTitle("Minha garagem • motos salvas").setItems(options,(d,which)->{String[] parts=options[which].split(" • ");if(parts.length<3)return;for(int i=0;i<brands.length;i++)if(brands[i].equals(parts[0]))brand.setSelection(i);boolean found=false;for(int i=0;i<models.length;i++)if(models[i].equals(parts[1])){model.setSelection(i);found=true;break;}if(!found){model.setSelection(models.length-1);otherModel.setText(parts[1]);}else otherModel.setText("");year.setText(parts[2]);toast("Moto selecionada");}).setNeutralButton("Limpar garagem",(d,w)->new AlertDialog.Builder(this).setTitle("Apagar garagem?").setPositiveButton("Apagar",(a,b)->{prefs.edit().remove("garage").apply();toast("Garagem apagada");}).setNegativeButton("Cancelar",null).show()).setNegativeButton("Fechar",null).show();
+   new AlertDialog.Builder(this).setTitle("Minha garagem • motos salvas").setItems(options,(d,which)->{String[] parts=options[which].split(" • ");if(parts.length<3)return;for(int i=0;i<brands.length;i++)if(brands[i].equals(parts[0]))brand.setSelection(i);boolean found=false;String[] current=catalog.get(parts[0]);if(current!=null)for(int i=0;i<current.length;i++)if(current[i].equals(parts[1])){model.setSelection(i);found=true;break;}if(!found){if(current!=null)model.setSelection(current.length-1);otherModel.setText(parts[1]);}else otherModel.setText("");year.setText(parts[2]);toast("Moto selecionada");}).setNeutralButton("Limpar garagem",(d,w)->new AlertDialog.Builder(this).setTitle("Apagar garagem?").setPositiveButton("Apagar",(a,b)->{prefs.edit().remove("garage").apply();toast("Garagem apagada");}).setNegativeButton("Cancelar",null).show()).setNegativeButton("Fechar",null).show();
   }catch(Exception e){toast("Não foi possível abrir a garagem");}
  }
  void toast(String msg){Toast.makeText(this,msg,Toast.LENGTH_LONG).show();}
