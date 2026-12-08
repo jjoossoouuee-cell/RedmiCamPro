@@ -374,7 +374,14 @@ public class MainActivity extends Activity {
   styledMenu("Notificações","Avisos e lembretes da sua oficina",new String[]{"Revisões programadas","Solicitações de orçamento","Atendimento e resgate"},new String[]{"Consulte revisões da sua moto","Envie ou acompanhe diretamente com a oficina","Solicite atendimento pelo WhatsApp"},new Runnable[]{this::openGarage,this::openQuote,this::requestRescue});
  }
  void showSettings(){
-  styledMenu("Configurações","Preferências do aplicativo",new String[]{"Minha Moto","Contato da oficina","Notificações","Sobre o aplicativo"},new String[]{"Gerenciar motos cadastradas","WhatsApp, telefone e redes sociais","Lembretes e orientações","SAM MOTTO'S • Visual 2.0"},new Runnable[]{this::openGarage,this::openContactMenu,this::showNotifications,this::showAbout});
+  LinearLayout panel=vertical();panel.setPadding(dp(18),dp(12),dp(18),dp(10));
+  TextView title=text("⚙  Configurações",23,WHITE,true);title.setGravity(Gravity.CENTER);panel.addView(title);
+  TextView subtitle=text("Preferências salvas neste aparelho",12,MUTED,false);subtitle.setGravity(Gravity.CENTER);panel.addView(subtitle);
+  Switch notify=new Switch(this);notify.setText("Lembretes de revisão");notify.setTextColor(WHITE);notify.setTextSize(15);notify.setPadding(dp(7),dp(15),dp(7),dp(15));notify.setChecked(prefs.getBoolean("revision_reminders",true));notify.setOnCheckedChangeListener((v,checked)->prefs.edit().putBoolean("revision_reminders",checked).apply());panel.addView(notify);
+  TextView explain=text("A opção registra sua preferência. Alertas automáticos ainda não estão disponíveis nesta versão.",12,MUTED,false);panel.addView(explain);
+  Switch compact=new Switch(this);compact.setText("Animações reduzidas");compact.setTextColor(WHITE);compact.setPadding(dp(7),dp(15),dp(7),dp(15));compact.setChecked(prefs.getBoolean("reduce_motion",false));compact.setOnCheckedChangeListener((v,checked)->prefs.edit().putBoolean("reduce_motion",checked).apply());panel.addView(compact);
+  TextView about=text("Sobre o App  ❯",16,WHITE,true);about.setBackground(rounded(0xff1e2023,0xff505158,13));about.setPadding(dp(15),dp(15),dp(15),dp(15));panel.addView(about);about.setOnClickListener(v->showAbout());
+  AlertDialog dlg=new AlertDialog.Builder(this).setView(panel).setNegativeButton("FECHAR",null).create();dlg.show();styleRescueDialog(dlg);
  }
  void showAbout(){
   styledMenu("Sobre o App","SAM MOTTO'S • MECÂNICA DE MOTOS",new String[]{"Oficina em Maringá / PR","Solicitar orçamento","Pedir resgate"},new String[]{"Rua Universo, Jardim Universo","Escolha sua moto e o serviço","Atendimento na região"},new Runnable[]{this::openWorkshopMap,this::openQuote,this::requestRescue});
