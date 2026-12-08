@@ -4,6 +4,10 @@ on:
     paths:
       - 'sammottos/**'
       - '.github/workflows/sammottos-android.yml'
+  pull_request:
+    paths:
+      - 'sammottos/**'
+      - '.github/workflows/sammottos-android.yml'
   workflow_dispatch:
 jobs:
   build:
@@ -20,9 +24,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - run: gradle :app:assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/SAM-MOTTOS-VISUAL-2.0.apk
+      - name: Compile SAM MOTTO'S APK
+        run: gradle :app:assembleDebug --no-daemon
+      - name: Name APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/SAM-MOTTOS-3.2.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SAM-MOTTOS-VISUAL-2.0
-          path: sammottos/app/build/outputs/apk/debug/SAM-MOTTOS-VISUAL-2.0.apk
+          name: SAM-MOTTOS-3.2.0
+          path: sammottos/app/build/outputs/apk/debug/SAM-MOTTOS-3.2.0.apk
+          if-no-files-found: error
