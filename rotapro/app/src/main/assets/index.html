@@ -100,7 +100,7 @@ window.scanResult=text=>{
  let name=customerLabel;
  if(!name&&customerIdx>=0){
    const candidate=lines[customerIdx].replace(phoneRe,'').replace(/^\*+|\*+$/g,'').trim();
-   if(candidate.split(/\s+/).length>=2&&!streetRe.test(candidate))name=candidate;
+   if(candidate.split(/\s+/).length>=2&&!streetRe.test(candidate)){name=candidate;const next=lines[customerIdx+1]||'';if(next&&!streetRe.test(next)&&!itemStart.test(next)){const tail=next.replace(phoneRe,'').replace(/^[\s.*-]+|[\s.*-]+$/g,'').trim();if(tail&&tail.split(/\s+/).length<=4&&!/\d{3,}/.test(tail))name+=' '+tail}}
  }
  if(!name&&customerIdx>0&&phoneRe.test(lines[customerIdx])){const candidate=lines[customerIdx-1];if(!streetRe.test(candidate))name=candidate}
  name=clean(name).replace(phoneRe,'').trim();
