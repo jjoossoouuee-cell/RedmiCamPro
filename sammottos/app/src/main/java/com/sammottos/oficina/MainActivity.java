@@ -165,7 +165,7 @@ public class MainActivity extends Activity {
 
  void openRescueWhatsapp(Location location){
   String locationText=location==null?"Localização não disponível automaticamente. Vou compartilhar meu ponto de referência pelo WhatsApp.":"📍 *Minha localização:* https://www.google.com/maps?q="+location.getLatitude()+","+location.getLongitude();
-  String message="🆘 *PEDIDO DE RESGATE — SAM MOTTO'S*\\n\\nMinha moto precisa de resgate.\\n"+locationText+"\\n\\n*Situação da moto:* (descreva aqui)\\n*Ponto de referência:* (informe aqui)\\n\\nPor favor, confirme a disponibilidade do resgate.";
+  String message="🆘 *PEDIDO DE RESGATE — SAM MOTTO'S*\n\nMinha moto precisa de resgate.\n"+locationText+"\n\n*Situação da moto:* (descreva aqui)\n*Ponto de referência:* (informe aqui)\n\nPor favor, confirme a disponibilidade do resgate.";
   try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+SHOP_WHATSAPP+"?text="+Uri.encode(message))));}
   catch(Exception e){toast("Não foi possível abrir o WhatsApp.");}
  }
