@@ -148,7 +148,7 @@ window.scanResult=text=>{
  const headerStreets=header.filter(x=>streetRe.test(x)),destStreets=dest.filter(x=>streetRe.test(x));
  const takeStreet=(arr)=>arr.find(x=>streetRe.test(x))||'';
  const extractStreet=x=>{let m=x.match(streetRe);return m?clean(x.slice(m.index).split(/\s+(?=(?:telefone|fone|celular|cidade|munic[ií]pio|cep|cnpj|cpf|uf|inscri[cç][aã]o)\s*[:.])/i)[0].replace(/^\*+/,'').replace(/\*+$/,'')):''};
- let pickup=extractStreet(takeStreet(headerStreets));if(pickup){const hi=header.findIndex(x=>streetRe.test(x));const extra=hi>=0?header.slice(hi+1,hi+3).filter(x=>!streetRe.test(x)&&!phoneRe.test(x)&&!itemStart.test(x)&&!/^(?:telefone|fone|celular|cidade|munic[ií]pio|cep|cnpj|cpf|uf|identifica[cç][aã]o|dados|inscri[cç][aã]o)\s*[:.]/i.test(x)):[];if(extra.length)pickup+=' '+extra.join(' ')}
+ let pickup=extractStreet(takeStreet(headerStreets));if(pickup){const hi=header.findIndex(x=>streetRe.test(x));const extra=hi>=0?header.slice(hi+1,hi+3).filter(x=>!streetRe.test(x)&&!phoneRe.test(x)&&!itemStart.test(x)&&!/^(?:cliente|destinat[aá]rio|nome|telefone|fone|celular|cidade|munic[ií]pio|cep|cnpj|cpf|uf|identifica[cç][aã]o|dados|inscri[cç][aã]o)\b/i.test(x)):[];if(extra.length)pickup+=' '+extra.join(' ')}
  let address=extractStreet(takeStreet(destStreets));
  if(!pickup&&pickupLabelIdx>=0)pickup=extractStreet(lines[pickupLabelIdx].replace(pickupLabel,'')||lines[pickupLabelIdx+1]||'');
  if(!address&&deliveryLabelIdx>=0)address=extractStreet(lines[deliveryLabelIdx].replace(addressLabel,'')||lines[deliveryLabelIdx+1]||'');
@@ -176,8 +176,8 @@ window.scanResult=text=>{
  let city=cityMatch?clean(cityMatch[1]):'';
  if(!city){const m=addressBlock.match(/\b(Sarandi|Maring[aá])\b/i);if(m)city=m[1]}
  if(!state&&city&&/sarandi|maringa|maringá/i.test(city))state='PR';
- const merchant=header.find(x=>!streetRe.test(x)&&!phoneRe.test(x)&&!itemStart.test(x)&&!/^(?:identifica[cç][aã]o|dados\s+do|cnpj|cpf|telefone|fone|endere[cç]o|cidade|uf|cep|raz[aã]o\s+social)\b/i.test(x))||'';
- const customerLabel=label(/^(?:cliente|destinat[aá]rio|recebedor|consumidor|nome(?:\s*do\s*cliente)?)\s*[:\-]?\s*/i);
+ const merchant=header.find(x=>!streetRe.test(x)&&!phoneRe.test(x)&&!itemStart.test(x)&&!/^(?:cliente|destinat[aá]rio|nome|identifica[cç][aã]o|dados\s+do|cnpj|cpf|telefone|fone|endere[cç]o|cidade|uf|cep|raz[aã]o\s+social)\b/i.test(x))||'';
+ const customerLabel=label(/^(?:cliente|destinat[aá]rio|recebedor|consumidor|nome(?:\s*do\s*cliente)?)\s*[:\-]\s*/i);
  let name=customerLabel;
  if(!name&&customerIdx>=0){
    const candidate=lines[customerIdx].replace(/^(?:cliente|destinat[aá]rio|nome)\s*[:\-]\s*/i,'').replace(phoneRe,'').replace(/^\*+|\*+$/g,'').trim();
