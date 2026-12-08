@@ -45,8 +45,5 @@
 <path android:strokeColor="#A8B3C2" android:strokeWidth="1.6" android:fillColor="@android:color/transparent" android:pathData="M29,66 L29,84 M20,75 L38,75 M23,69 L35,81 M23,81 L35,69 M79,34 L79,52 M70,43 L88,43 M73,37 L85,49 M73,49 L85,37"/>
 <path android:fillColor="#E9F0F7" android:pathData="M29,75m-3,0a3,3 0,1 0,6 0a3,3 0,1 0,-6 0 M79,43m-3,0a3,3 0,1 0,6 0a3,3 0,1 0,-6 0"/>
 <path android:strokeColor="#EF2735" android:strokeWidth="1.3" android:fillColor="@android:color/transparent" android:pathData="M18,73 Q17,65 24,63 M83,31 Q91,33 93,40"/>
-<!-- Rider silhouette -->
-<path android:fillColor="#FFFFFF" android:pathData="M48,33 L56,34 L66,45 L58,50 L47,45 L41,52 L36,49 L42,38 Z"/>
-<path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:fillColor="@android:color/transparent" android:pathData="M56,38 L65,39 L74,32 M50,47 L44,61 L34,66 M57,48 L59,60 L48,70"/>
 <path android:fillColor="#EF2735" android:pathData="M15,89 L93,89 L93,92 L15,92 Z"/>
 </vector>
