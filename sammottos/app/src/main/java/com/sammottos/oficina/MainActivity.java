@@ -103,16 +103,6 @@ public class MainActivity extends Activity {
   brandTitle.setText(chromeName);brandTitle.setShadowLayer(dp(4),0,dp(2),0xff66181d);top.addView(brandTitle);
   TextView descriptor=text("OFICINA DE MOTOS  •  RESGATE",10,ACCENT,true);descriptor.setGravity(Gravity.CENTER);descriptor.setLetterSpacing(.12f);top.addView(descriptor);
   contentBox.addView(top);
-  LinearLayout locationCard=new LinearLayout(this);locationCard.setGravity(Gravity.CENTER_VERTICAL);locationCard.setPadding(dp(15),dp(12),dp(12),dp(12));
-  locationCard.setBackground(rounded(0xff191d26,0xff414653,25));
-  TextView pin=text("⌖",30,ACCENT,true);pin.setGravity(Gravity.CENTER);locationCard.addView(pin,new LinearLayout.LayoutParams(dp(35),-2));
-  LinearLayout locationText=vertical();locationText.setPadding(dp(8),0,0,0);
-  TextView city=text("MARINGÁ  •  PARANÁ",14,WHITE,true);city.setLetterSpacing(.07f);locationText.addView(city);
-  locationText.addView(text("Rua Universo, Jardim Universo",12,MUTED,false));
-  locationCard.addView(locationText,new LinearLayout.LayoutParams(0,-2,1));
-  TextView directions=text("ROTAS ↗",11,ACCENT,true);directions.setGravity(Gravity.CENTER);locationCard.addView(directions);
-  locationCard.setOnClickListener(v->openWorkshopMap());locationCard.setOnTouchListener((v,e)->tileTouch(v,e));
-  LinearLayout.LayoutParams locationLp=new LinearLayout.LayoutParams(-1,-2);locationLp.setMargins(0,dp(12),0,dp(17));contentBox.addView(locationCard,locationLp);
   LinearLayout hero=vertical();hero.setPadding(dp(3),dp(6),dp(3),dp(13));
   TextView kicker=text("●  MECÂNICA DE MOTOS  /  RESGATE",10,ACCENT,true);kicker.setLetterSpacing(.10f);hero.addView(kicker);
   TextView headline=text("SUA MOTO EM\nBOAS MÃOS.",31,WHITE,true);headline.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));headline.setLetterSpacing(.01f);hero.addView(headline);
@@ -135,6 +125,16 @@ public class MainActivity extends Activity {
   LinearLayout serviceStrip=new LinearLayout(this);serviceStrip.setGravity(Gravity.CENTER);serviceStrip.setPadding(dp(7),dp(12),dp(7),dp(12));serviceStrip.setBackground(rounded(0xff151922,0xff303846,22));
   TextView services=text("⚙  MOTOR     •     FREIOS     •     REVISÃO     •     ELÉTRICA",10,0xffc7ccd4,true);services.setGravity(Gravity.CENTER);serviceStrip.addView(services);
   LinearLayout.LayoutParams stripLp=new LinearLayout.LayoutParams(-1,-2);stripLp.setMargins(0,dp(8),0,dp(15));contentBox.addView(serviceStrip,stripLp);
+  LinearLayout locationCard=new LinearLayout(this);locationCard.setGravity(Gravity.CENTER_VERTICAL);locationCard.setPadding(dp(15),dp(12),dp(12),dp(12));
+  locationCard.setBackground(rounded(0xff191d26,0xff414653,25));
+  TextView pin=text("⌖",30,ACCENT,true);pin.setGravity(Gravity.CENTER);locationCard.addView(pin,new LinearLayout.LayoutParams(dp(35),-2));
+  LinearLayout locationText=vertical();locationText.setPadding(dp(8),0,0,0);
+  TextView city=text("MARINGÁ  •  PARANÁ",14,WHITE,true);city.setLetterSpacing(.07f);locationText.addView(city);
+  locationText.addView(text("Rua Universo, Jardim Universo",12,MUTED,false));
+  locationCard.addView(locationText,new LinearLayout.LayoutParams(0,-2,1));
+  TextView directions=text("ROTAS ↗",11,ACCENT,true);directions.setGravity(Gravity.CENTER);locationCard.addView(directions);
+  locationCard.setOnClickListener(v->openWorkshopMap());locationCard.setOnTouchListener((v,e)->tileTouch(v,e));
+  LinearLayout.LayoutParams locationLp=new LinearLayout.LayoutParams(-1,-2);locationLp.setMargins(0,dp(12),0,dp(17));contentBox.addView(locationCard,locationLp);
   setContentView(root);
  }
  void showForm(){
