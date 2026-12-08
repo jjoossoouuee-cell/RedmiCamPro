@@ -13,7 +13,7 @@ function elt(id) {
 const opened=[];
 const saved={};
 const ctx={
- document:{getElementById:elt,querySelectorAll(){return []}},
+ document:{getElementById:elt,querySelectorAll(query){return query==='.revcheck:checked'?[{value:'Óleo do Motor e Filtro'}]:[]}},
  window:{},
  location:{search:'?page=home'},
  URLSearchParams,console,confirm(){return true},
