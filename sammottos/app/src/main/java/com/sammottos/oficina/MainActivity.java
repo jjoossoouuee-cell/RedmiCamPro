@@ -21,7 +21,7 @@ import java.text.NumberFormat;
 
 public class MainActivity extends Activity {
  static final String SHOP_WHATSAPP="5544998140508";
- final int BG=0xff07080b,PANEL=0xff14181e,ORANGE=0xffe51d24,ACCENT=0xffff6265,WHITE=0xfff7f8fa,MUTED=0xffa6abb5;
+ final int BG=0xff090b10,PANEL=0xff181d27,ORANGE=0xffe52b3b,ACCENT=0xffff5263,WHITE=0xfff6f7fa,MUTED=0xffa5adbb;
  final String[] brands={"Selecione a marca","Honda","Yamaha","Suzuki","Haojue","Shineray","Royal Enfield","BMW","Outra"};
  final String[] models={"Selecione o modelo","CG 160 Fan","CG 160 Titan","Bros 160","Biz 125","Pop 110i","XRE 300","CB 300F","Fazer 150","Factor 150","FZ25","Lander 250","Crosser 150","Neo 125","Outro modelo"};
  final Map<String,String[]> catalog=new LinkedHashMap<>();
@@ -47,13 +47,13 @@ public class MainActivity extends Activity {
  boolean rescuePending=false;
  android.graphics.drawable.GradientDrawable rounded(int color,int stroke,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
  void section(String name,String helper){
-  LinearLayout block=vertical();block.setPadding(dp(4),dp(12),dp(4),dp(12));
+  LinearLayout block=vertical();block.setPadding(dp(16),dp(18),dp(16),dp(16));block.setBackground(rounded(0xff151a23,0xff343d4a,22));
   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(10);contentBox.addView(block,lp);
   contentBox=block;
-  TextView eyebrow=text("SAM MOTTO'S   /   OFICINA",10,ACCENT,true);eyebrow.setLetterSpacing(.17f);contentBox.addView(eyebrow);
+  TextView eyebrow=text("SAM MOTTO'S   /   ATENDIMENTO PREMIUM",10,ACCENT,true);eyebrow.setLetterSpacing(.17f);contentBox.addView(eyebrow);
   TextView heading=text(name,23,WHITE,true);heading.setLetterSpacing(-.015f);contentBox.addView(heading);
   if(helper!=null){TextView hint=text(helper,13,MUTED,false);contentBox.addView(hint);}
-  View rule=new View(this);rule.setBackgroundColor(0xff303946);LinearLayout.LayoutParams rl=new LinearLayout.LayoutParams(-1,dp(1));rl.setMargins(0,dp(12),0,dp(14));contentBox.addView(rule,rl);
+  View rule=new View(this);rule.setBackgroundColor(0xff343d4a);LinearLayout.LayoutParams rl=new LinearLayout.LayoutParams(-1,dp(1));rl.setMargins(0,dp(12),0,dp(14));contentBox.addView(rule,rl);
  }
  void endSection(LinearLayout parent){contentBox=parent;}
 
@@ -63,9 +63,9 @@ public class MainActivity extends Activity {
  LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
  void space(LinearLayout l,int n){View v=new View(this);l.addView(v,new LinearLayout.LayoutParams(1,dp(n)));}
  void title(String s){TextView t=text(s,19,WHITE,true);t.setLetterSpacing(.015f);contentBox.addView(t);space(contentBox,7);}
- EditText edit(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(WHITE);e.setHintTextColor(MUTED);e.setTextSize(15);e.setPadding(dp(16),dp(10),dp(16),dp(10));e.setBackground(rounded(0xff161a22,0xff363c47,24));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,dp(48));ep.bottomMargin=dp(10);contentBox.addView(e,ep);return e;}
- Spinner spinner(String[] values){Spinner sp=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,values);sp.setAdapter(adapter);sp.setPadding(dp(12),0,dp(8),0);sp.setBackground(rounded(0xff161a22,0xff363c47,24));LinearLayout.LayoutParams spl=new LinearLayout.LayoutParams(-1,dp(48));spl.bottomMargin=dp(10);contentBox.addView(sp,spl);return sp;}
- Button button(String label,Runnable click){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(WHITE);b.setTextSize(14);b.setLetterSpacing(.035f);b.setTypeface(null,Typeface.BOLD);android.graphics.drawable.GradientDrawable primary=rounded(0xffe41c29,0xffff7474,28);android.graphics.drawable.RippleDrawable ripple=new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),primary,null);b.setBackground(ripple);b.setElevation(dp(3));b.setOnTouchListener((v,event)->{if(event.getAction()==android.view.MotionEvent.ACTION_DOWN)v.animate().scaleX(.985f).scaleY(.965f).setDuration(90).start();else if(event.getAction()==android.view.MotionEvent.ACTION_UP||event.getAction()==android.view.MotionEvent.ACTION_CANCEL)v.animate().scaleX(1f).scaleY(1f).setDuration(130).start();return false;});b.setOnClickListener(v->click.run());LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(58));bp.bottomMargin=dp(10);contentBox.addView(b,bp);return b;}
+ EditText edit(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(WHITE);e.setHintTextColor(MUTED);e.setTextSize(15);e.setPadding(dp(16),dp(10),dp(16),dp(10));e.setBackground(rounded(0xff202733,0xff4a5363,14));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,dp(48));ep.bottomMargin=dp(10);contentBox.addView(e,ep);return e;}
+ Spinner spinner(String[] values){Spinner sp=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,values);sp.setAdapter(adapter);sp.setPadding(dp(12),0,dp(8),0);sp.setBackground(rounded(0xff202733,0xff4a5363,14));LinearLayout.LayoutParams spl=new LinearLayout.LayoutParams(-1,dp(48));spl.bottomMargin=dp(10);contentBox.addView(sp,spl);return sp;}
+ Button button(String label,Runnable click){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(WHITE);b.setTextSize(14);b.setLetterSpacing(.035f);b.setTypeface(null,Typeface.BOLD);android.graphics.drawable.GradientDrawable primary=gradient(new int[]{0xffff4557,0xffbb172c},18);android.graphics.drawable.RippleDrawable ripple=new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x44ffffff),primary,null);b.setBackground(ripple);b.setElevation(dp(5));b.setOnTouchListener((v,event)->{if(event.getAction()==android.view.MotionEvent.ACTION_DOWN)v.animate().scaleX(.985f).scaleY(.965f).setDuration(90).start();else if(event.getAction()==android.view.MotionEvent.ACTION_UP||event.getAction()==android.view.MotionEvent.ACTION_CANCEL)v.animate().scaleX(1f).scaleY(1f).setDuration(130).start();return false;});b.setOnClickListener(v->click.run());LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(58));bp.bottomMargin=dp(10);contentBox.addView(b,bp);return b;}
  android.graphics.drawable.GradientDrawable gradient(int[] colors,int radius){
   android.graphics.drawable.GradientDrawable g=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,colors);g.setCornerRadius(dp(radius));return g;
  }
@@ -87,42 +87,42 @@ public class MainActivity extends Activity {
  }
  boolean tileTouch(View v,android.view.MotionEvent e){if(e.getAction()==android.view.MotionEvent.ACTION_DOWN)v.animate().scaleX(.97f).scaleY(.97f).setDuration(90).start();else if(e.getAction()==android.view.MotionEvent.ACTION_UP||e.getAction()==android.view.MotionEvent.ACTION_CANCEL)v.animate().scaleX(1).scaleY(1).setDuration(150).start();return false;}
  void page(String heading,String subtitle){
-  root=vertical();root.setBackgroundColor(BG);
+  root=vertical();root.setBackground(gradient(new int[]{0xff0d111a,0xff080a0e,0xff131823},0));
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
   root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-  contentBox=vertical();contentBox.setPadding(dp(20),dp(12),dp(20),dp(30));scroll.addView(contentBox);
-  LinearLayout top=vertical();top.setGravity(Gravity.CENTER);top.setPadding(dp(6),dp(4),dp(6),dp(8));
+  contentBox=vertical();contentBox.setPadding(dp(18),dp(14),dp(18),dp(34));scroll.addView(contentBox);
+  LinearLayout top=vertical();top.setGravity(Gravity.CENTER);top.setPadding(dp(12),dp(18),dp(12),dp(17));top.setBackground(gradient(new int[]{0xff222934,0xff11151c},26));
   ImageView logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
   int logoId=getResources().getIdentifier("sam_mottos_logo","drawable",getPackageName());
   if(logoId!=0)logo.setImageResource(logoId);else logo.setImageResource(R.drawable.sam_mottos_mark);
-  top.addView(logo,new LinearLayout.LayoutParams(-1,dp(118)));
+  top.addView(logo,new LinearLayout.LayoutParams(-1,dp(126)));
   TextView brandTitle=text("SAM MOTTO'S",28,WHITE,true);brandTitle.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));brandTitle.setLetterSpacing(-.025f);brandTitle.setGravity(Gravity.CENTER);
   android.text.SpannableString chromeName=new android.text.SpannableString("SAM MOTTO'S");
   chromeName.setSpan(new android.text.style.ForegroundColorSpan(0xffff303b),0,3,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
   chromeName.setSpan(new android.text.style.ForegroundColorSpan(0xffdce1e8),4,11,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
   brandTitle.setText(chromeName);brandTitle.setShadowLayer(dp(4),0,dp(2),0xff66181d);top.addView(brandTitle);
-  TextView descriptor=text("OFICINA DE MOTOS  •  RESGATE",10,ACCENT,true);descriptor.setGravity(Gravity.CENTER);descriptor.setLetterSpacing(.12f);top.addView(descriptor);
-  contentBox.addView(top);
-  LinearLayout hero=vertical();hero.setPadding(dp(3),dp(6),dp(3),dp(13));
-  TextView kicker=text("●  MECÂNICA DE MOTOS  /  RESGATE",10,ACCENT,true);kicker.setLetterSpacing(.10f);hero.addView(kicker);
+  TextView descriptor=text("MECÂNICA  •  PERFORMANCE  •  RESGATE",10,ACCENT,true);descriptor.setGravity(Gravity.CENTER);descriptor.setLetterSpacing(.12f);top.addView(descriptor);
+  LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.bottomMargin=dp(18);contentBox.addView(top,topLp);
+  LinearLayout hero=vertical();hero.setPadding(dp(18),dp(18),dp(18),dp(19));hero.setBackground(gradient(new int[]{0xff29212b,0xff161b25,0xff11151e},24));
+  TextView kicker=text("●  MARINGÁ / PR   •   OFICINA ESPECIALIZADA",10,ACCENT,true);kicker.setLetterSpacing(.10f);hero.addView(kicker);
   TextView headline=text("SUA MOTO EM\nBOAS MÃOS.",31,WHITE,true);headline.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));headline.setLetterSpacing(.01f);hero.addView(headline);
-  hero.addView(text("Manutenção, diagnóstico e socorro para sua moto. Atendimento direto pelo WhatsApp.",13,0xffd4d6dc,false));
-  LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,-2);heroLp.bottomMargin=dp(12);contentBox.addView(hero,heroLp);
-  TextView servicesTitle=text("COMO PODEMOS AJUDAR?",12,MUTED,true);servicesTitle.setLetterSpacing(.09f);contentBox.addView(servicesTitle);
+  hero.addView(text("Diagnóstico, manutenção e resgate. Cuidado de verdade, do motor à estrada.",13,0xffd4d6dc,false));
+  LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,-2);heroLp.bottomMargin=dp(21);contentBox.addView(hero,heroLp);
+  TextView servicesTitle=text("ESCOLHA SEU ATENDIMENTO",12,MUTED,true);servicesTitle.setLetterSpacing(.09f);contentBox.addView(servicesTitle);
   LinearLayout serviceRow=new LinearLayout(this);serviceRow.setOrientation(LinearLayout.HORIZONTAL);
-  LinearLayout quoteTile=vertical();quoteTile.setPadding(dp(18),dp(20),dp(14),dp(18));quoteTile.setBackground(gradient(new int[]{0xff292e39,0xff141821},36));quoteTile.setElevation(dp(7));
-  quoteTile.addView(text("🔧",30,ACCENT,true));quoteTile.addView(text("ORÇAMENTO  ↗",15,WHITE,true));quoteTile.addView(text("Escolha a moto e descreva o problema",11,MUTED,false));
-  LinearLayout rescueTile=vertical();rescueTile.setPadding(dp(18),dp(20),dp(14),dp(18));rescueTile.setBackground(gradient(new int[]{0xfff62b3c,0xff9b1025},36));rescueTile.setElevation(dp(9));
-  rescueTile.addView(text("🛻",29,WHITE,true));rescueTile.addView(text("RESGATE  ↗",15,WHITE,true));rescueTile.addView(text("Peça ajuda e envie sua localização",11,0xffffd9cc,false));
+  LinearLayout quoteTile=vertical();quoteTile.setPadding(dp(15),dp(22),dp(12),dp(20));quoteTile.setBackground(gradient(new int[]{0xff303a49,0xff171d27},22));quoteTile.setElevation(dp(7));
+  quoteTile.addView(text("🔧",30,ACCENT,true));quoteTile.addView(text("ORÇAMENTO  ↗",16,WHITE,true));quoteTile.addView(text("Escolha a moto e descreva o problema",11,MUTED,false));
+  LinearLayout rescueTile=vertical();rescueTile.setPadding(dp(15),dp(22),dp(12),dp(20));rescueTile.setBackground(gradient(new int[]{0xffff4b5e,0xff9e1529},22));rescueTile.setElevation(dp(9));
+  rescueTile.addView(text("🛻",29,WHITE,true));rescueTile.addView(text("RESGATE  ↗",16,WHITE,true));rescueTile.addView(text("Peça ajuda e envie sua localização",11,0xffffd9cc,false));
   LinearLayout.LayoutParams tile1=new LinearLayout.LayoutParams(0,-2,1);tile1.rightMargin=dp(10);serviceRow.addView(quoteTile,tile1);serviceRow.addView(rescueTile,new LinearLayout.LayoutParams(0,-2,1));
   LinearLayout.LayoutParams sr=new LinearLayout.LayoutParams(-1,-2);sr.setMargins(0,dp(9),0,dp(14));contentBox.addView(serviceRow,sr);
   quoteTile.setOnClickListener(v->openQuote());quoteTile.setOnTouchListener((v,e)->tileTouch(v,e));
   rescueTile.setOnClickListener(v->requestRescue());rescueTile.setOnTouchListener((v,e)->tileTouch(v,e));
-  LinearLayout rescueBar=new LinearLayout(this);rescueBar.setGravity(Gravity.CENTER_VERTICAL);rescueBar.setPadding(dp(15),dp(8),dp(12),dp(8));rescueBar.setBackground(rounded(0xff26151c,0xff8c2936,35));
+  LinearLayout rescueBar=new LinearLayout(this);rescueBar.setGravity(Gravity.CENTER_VERTICAL);rescueBar.setPadding(dp(15),dp(8),dp(12),dp(8));rescueBar.setBackground(rounded(0xff251a24,0xff984050,18));
   TextView rescueLabel=text("📍  RESGATE COM LOCALIZAÇÃO",12,WHITE,true);rescueBar.addView(rescueLabel,new LinearLayout.LayoutParams(0,-2,1));
   TextView rescueArrow=text("SOLICITAR  ↗",11,ACCENT,true);rescueBar.addView(rescueArrow);
   rescueBar.setOnClickListener(v->requestRescue());rescueBar.setOnTouchListener((v,e)->tileTouch(v,e));LinearLayout.LayoutParams rb=new LinearLayout.LayoutParams(-1,dp(55));rb.bottomMargin=dp(20);contentBox.addView(rescueBar,rb);
-  LinearLayout serviceStrip=new LinearLayout(this);serviceStrip.setGravity(Gravity.CENTER);serviceStrip.setPadding(dp(7),dp(12),dp(7),dp(12));serviceStrip.setBackground(rounded(0xff151922,0xff303846,22));
+  LinearLayout serviceStrip=new LinearLayout(this);serviceStrip.setGravity(Gravity.CENTER);serviceStrip.setPadding(dp(7),dp(12),dp(7),dp(12));serviceStrip.setBackground(rounded(0xff1b222d,0xff3d4655,16));
   TextView services=text("⚙  MOTOR     •     FREIOS     •     REVISÃO     •     ELÉTRICA",10,0xffc7ccd4,true);services.setGravity(Gravity.CENTER);serviceStrip.addView(services);
   LinearLayout.LayoutParams stripLp=new LinearLayout.LayoutParams(-1,-2);stripLp.setMargins(0,dp(8),0,dp(15));contentBox.addView(serviceStrip,stripLp);
   // A oficina fica no rodapé da página, depois das ações de atendimento.
@@ -132,7 +132,7 @@ public class MainActivity extends Activity {
   TextView locationHint=text("Atendimento em Maringá, Paraná. Toque para abrir a rota.",12,MUTED,false);
   footer.addView(locationHint);
   LinearLayout locationCard=new LinearLayout(this);locationCard.setGravity(Gravity.CENTER_VERTICAL);locationCard.setPadding(dp(17),dp(18),dp(15),dp(18));
-  locationCard.setBackground(rounded(0xff191d26,0xff5d3944,25));locationCard.setElevation(dp(3));
+  locationCard.setBackground(gradient(new int[]{0xff303947,0xff171c25},20));locationCard.setElevation(dp(3));
   TextView pin=text("📍",26,ACCENT,true);pin.setGravity(Gravity.CENTER);locationCard.addView(pin,new LinearLayout.LayoutParams(dp(39),-2));
   LinearLayout locationText=vertical();locationText.setPadding(dp(10),0,0,0);
   TextView city=text("MARINGÁ  •  PARANÁ",15,WHITE,true);city.setLetterSpacing(.045f);locationText.addView(city);
