@@ -14,6 +14,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.util.Base64;
+import android.util.Log;
 import org.json.JSONArray;
 import java.io.ByteArrayOutputStream;
 
@@ -36,6 +37,7 @@ public final class ShowroomActivity extends Activity {
   web.getSettings().setAllowFileAccess(true);
   web.addJavascriptInterface(new Bridge(),"Sam");
   web.setWebViewClient(new WebViewClient());
+  web.setWebChromeClient(new android.webkit.WebChromeClient(){@Override public boolean onConsoleMessage(android.webkit.ConsoleMessage msg){Log.i("SAM_UI_CONSOLE",msg.message());return true;}});
   setContentView(web);
   String start=getIntent().getStringExtra("page");
   if(start==null||!start.matches("[a-z]{2,20}"))start="home";
@@ -50,6 +52,7 @@ public final class ShowroomActivity extends Activity {
   runOnUiThread(()->{Intent i=new Intent(this,MainActivity.class);i.putExtra("route",route);startActivity(i);});
  }
  public final class Bridge {
+  @JavascriptInterface public void ready(String name){Log.i("SAM_UI_READY","page="+name);}
   @JavascriptInterface public String load(String key){return prefs.getString("samui_"+key,"");}
   @JavascriptInterface public void save(String key,String value){prefs.edit().putString("samui_"+key,value).apply();}
   @JavascriptInterface public String garage(){return prefs.getString("garage","[]");}
