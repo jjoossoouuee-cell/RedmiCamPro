@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
   LinearLayout dots=new LinearLayout(this);for(int i=0;i<4;i++){View dot=new View(this);dot.setTag(i);LinearLayout.LayoutParams d=new LinearLayout.LayoutParams(0,dp(5),1);d.rightMargin=dp(7);dots.addView(dot,d);}progress.addView(dots);outer.addView(progress);
   stageHost=vertical();outer.addView(stageHost,new LinearLayout.LayoutParams(-1,-2));
   LinearLayout stages=stageHost;
+  contentBox=stages;
   section("01  •  IDENTIFIQUE SUA MOTO","Escolha a fabricante, modelo e ano.");
   LinearLayout vehicle=contentBox;
   brand=spinner(brands);model=spinner(models);otherModel=edit("Outro modelo, se necessário");year=edit("Ano de fabricação");year.setInputType(2);km=edit("Quilometragem (opcional)");km.setInputType(2);
@@ -87,11 +88,11 @@ public class MainActivity extends Activity {
   if(bottomNav!=null){bottomNav.removeAllViews();String[] tabs={"MOTO","SERVIÇOS","CONTATO","REVISAR"};String[] symbols={"◈","⚒","♙","✓"};for(int i=0;i<4;i++){final int tab=i;LinearLayout cell=vertical();cell.setGravity(Gravity.CENTER);TextView symbol=text(symbols[i],21,i==stage?ORANGE:MUTED,true);symbol.setGravity(Gravity.CENTER);TextView label=text(tabs[i],9,i==stage?WHITE:MUTED,true);label.setGravity(Gravity.CENTER);cell.addView(symbol);cell.addView(label);if(i==stage)cell.setBackground(rounded(0xff30222b,0,12));cell.setOnClickListener(v->{if(tab<=stage){stage=tab;renderStage();}else toast("Continue as etapas para avançar");});bottomNav.addView(cell,new LinearLayout.LayoutParams(0,-1,1));}}
   nextStep.setText(stage==3?"ENVIAR PEDIDO NO WHATSAPP  ↗":"CONTINUAR  →");
   View back=((LinearLayout)nextStep.getParent()).getChildAt(1);back.setVisibility(stage==0?View.GONE:View.VISIBLE);
-  ScrollView scroll=(ScrollView)root.getChildAt(0);scroll.smoothScrollTo(0,0);
+  ScrollView scroll=(ScrollView)root.getChildAt(0);scroll.post(()->scroll.smoothScrollTo(0,0));
  }
  void nextStage(){
   if(stage==0&&(brand.getSelectedItemPosition()==0||(model.getSelectedItemPosition()==0&&value(otherModel).isEmpty())||value(year).isEmpty())){toast("Informe marca, modelo e ano");return;}
-  if(stage==1&&chosen.isEmpty()&&value(description).isEmpty()){toast("Selecione ou descreva o problema");return;}
+  if(stage==1&&chosen.isEmpty()&&selectedComponents.isEmpty()&&value(description).isEmpty()){toast("Selecione ou descreva o problema");return;}
   if(stage==2&&(value(customer).isEmpty()||value(phone).replaceAll("\\D","").length()<10)){toast("Informe nome e WhatsApp com DDD");return;}
   if(stage==3){sendQuote();return;}stage++;renderStage();
  }
