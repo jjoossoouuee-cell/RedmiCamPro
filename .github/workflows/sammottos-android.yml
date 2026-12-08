@@ -24,6 +24,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
+      - name: Validate all 12 UI pages and quote/rescue logic
+        run: node scripts/test_showroom.js
       - name: Compile SAM MOTTO'S APK
         run: gradle :app:assembleDebug --no-daemon
       - name: Name APK
