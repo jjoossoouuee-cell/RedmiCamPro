@@ -28,8 +28,14 @@ for page in "${screens[@]}"; do
   fi
   adb shell screencap -p "/sdcard/sam-${page}.png"
   adb pull "/sdcard/sam-${page}.png" "sammottos/screenshots/${page}.png"
+  if [ "$page" = "home" ]; then
+    # The initial WebView frame can still be black even after JS ready; wait for a painted frame.
+    sleep 3
+    adb shell screencap -p /sdcard/sam-home.png
+    adb pull /sdcard/sam-home.png sammottos/screenshots/home.png
+  fi
   size=$(stat -c%s "sammottos/screenshots/${page}.png")
-  if [ "$size" -lt 6500 ]; then echo "FALHA: captura vazia em ${page} (bytes: $size)" >&2; exit 1; fi
+  if [ "$size" -lt 30000 ]; then echo "FALHA: captura vazia em ${page} (bytes: $size)" >&2; exit 1; fi
 done
 count=$(find sammottos/screenshots -maxdepth 1 -name '*.png' | wc -l)
 test "$count" -eq 12
