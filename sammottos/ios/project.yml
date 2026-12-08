@@ -1,0 +1,28 @@
+name: SamMottos
+options:
+  bundleIdPrefix: com.sammottos
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: "SAM MOTTO'S"
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    SUPPORTS_MACCATALYST: NO
+targets:
+  SamMottos:
+    type: application
+    platform: iOS
+    sources:
+      - path: SamMottos
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sammottos.oficina
+        PRODUCT_NAME: SamMottos
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "1.6"
+        CURRENT_PROJECT_VERSION: "7"
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
