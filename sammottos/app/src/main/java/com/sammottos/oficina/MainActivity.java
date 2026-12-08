@@ -183,30 +183,32 @@ public class MainActivity extends Activity {
   wrenchMark.addView(wrenchLeft,wrenchLp);wrenchMark.addView(wrenchRight,new FrameLayout.LayoutParams(dp(45),dp(42),Gravity.CENTER));
   LinearLayout.LayoutParams wrenchRow=new LinearLayout.LayoutParams(-1,dp(34));wrenchRow.topMargin=dp(3);top.addView(wrenchMark,wrenchRow);
   LinearLayout.LayoutParams topLp=new LinearLayout.LayoutParams(-1,-2);topLp.bottomMargin=dp(10);contentBox.addView(top,topLp);
-  LinearLayout hero=vertical();hero.setPadding(dp(17),dp(13),dp(17),dp(14));android.graphics.drawable.GradientDrawable heroSurface=gradient(new int[]{0xff222326,0xff111214},17);heroSurface.setStroke(dp(1),0xff384351);hero.setBackground(heroSurface);
+  FrameLayout heroFrame=new FrameLayout(this);heroFrame.setBackground(neonPanel(20));heroFrame.setClipToOutline(true);
+  heroFrame.addView(new WorkshopArt(1),new FrameLayout.LayoutParams(-1,-1));
+  LinearLayout hero=vertical();hero.setPadding(dp(17),dp(13),dp(17),dp(14));hero.setBackground(gradient(new int[]{0xe908090b,0xc6090a0c,0x00000000},0));heroFrame.addView(hero,new FrameLayout.LayoutParams(-1,-1));
   TextView kicker=text("●  MARINGÁ / PR   •   OFICINA ESPECIALIZADA",10,ACCENT,true);kicker.setLetterSpacing(.10f);hero.addView(kicker);
   TextView headline=text("SUA MOTO EM\nBOAS MÃOS.",28,WHITE,true);headline.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));headline.setLetterSpacing(.01f);hero.addView(headline);
   hero.addView(text("Diagnóstico, manutenção e resgate. Cuidado de verdade, do motor à estrada.",13,0xffd4d6dc,false));
-  LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,-2);heroLp.bottomMargin=dp(13);contentBox.addView(hero,heroLp);
+  LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,dp(154));heroLp.bottomMargin=dp(15);contentBox.addView(heroFrame,heroLp);
   
   LinearLayout serviceRow=new LinearLayout(this);serviceRow.setOrientation(LinearLayout.HORIZONTAL);
-  LinearLayout quoteTile=vertical();quoteTile.setPadding(dp(14),dp(10),dp(12),dp(10));quoteTile.setGravity(Gravity.CENTER);android.graphics.drawable.GradientDrawable quoteSurface=gradient(new int[]{0xff26282c,0xff121316},16);quoteSurface.setStroke(dp(1),0xff546070);quoteTile.setBackground(quoteSurface);quoteTile.setElevation(dp(3));
-  quoteTile.addView(text("☷",32,WHITE,true));quoteTile.addView(text("Orçamento  ❯",20,WHITE,true));quoteTile.addView(text("Solicite seu serviço",12,MUTED,false));
-  LinearLayout rescueTile=vertical();rescueTile.setPadding(dp(14),dp(10),dp(12),dp(10));rescueTile.setGravity(Gravity.CENTER);android.graphics.drawable.GradientDrawable rescueSurface=gradient(new int[]{0xff2d1a1d,0xff141416},16);rescueSurface.setStroke(dp(1),0xffa32231);rescueTile.setBackground(rescueSurface);rescueTile.setElevation(dp(3));
-  rescueTile.addView(text("✚",32,ACCENT,true));rescueTile.addView(text("Resgate  ❯",20,WHITE,true));rescueTile.addView(text("Ajuda e localização",12,0xffffd9cc,false));
+  LinearLayout quoteTile=vertical();quoteTile.setPadding(dp(14),dp(10),dp(12),dp(10));quoteTile.setGravity(Gravity.CENTER);android.graphics.drawable.GradientDrawable quoteSurface=gradient(new int[]{0xff26282c,0xff121316},16);quoteSurface.setStroke(dp(1),0xff546070);quoteSurface.setStroke(dp(2),0xffe02a38);quoteTile.setBackground(quoteSurface);quoteTile.setElevation(dp(5));
+  quoteTile.addView(text("☑",34,WHITE,true));quoteTile.addView(text("Orçamento  ❯",20,WHITE,true));quoteTile.addView(text("Solicite seu serviço",12,MUTED,false));
+  LinearLayout rescueTile=vertical();rescueTile.setPadding(dp(14),dp(10),dp(12),dp(10));rescueTile.setGravity(Gravity.CENTER);android.graphics.drawable.GradientDrawable rescueSurface=gradient(new int[]{0xff2d1a1d,0xff141416},16);rescueSurface.setStroke(dp(1),0xffa32231);rescueSurface.setStroke(dp(2),0xffe02a38);rescueTile.setBackground(rescueSurface);rescueTile.setElevation(dp(5));
+  rescueTile.addView(text("🛻",31,WHITE,true));rescueTile.addView(text("Resgate  ❯",20,WHITE,true));rescueTile.addView(text("Ajuda e localização",12,0xffffd9cc,false));
   LinearLayout.LayoutParams tile1=new LinearLayout.LayoutParams(0,-2,1);tile1.rightMargin=dp(10);serviceRow.addView(quoteTile,tile1);serviceRow.addView(rescueTile,new LinearLayout.LayoutParams(0,-2,1));
-  LinearLayout.LayoutParams sr=new LinearLayout.LayoutParams(-1,-2);sr.setMargins(0,dp(9),0,dp(14));contentBox.addView(serviceRow,sr);
+  LinearLayout.LayoutParams sr=new LinearLayout.LayoutParams(-1,dp(126));sr.setMargins(0,dp(5),0,dp(14));contentBox.addView(serviceRow,sr);
   quoteTile.setOnClickListener(v->openQuote());quoteTile.setOnTouchListener((v,e)->tileTouch(v,e));
   rescueTile.setOnClickListener(v->requestRescue());rescueTile.setOnTouchListener((v,e)->tileTouch(v,e));
   LinearLayout shortcuts=new LinearLayout(this);shortcuts.setOrientation(LinearLayout.HORIZONTAL);
-  String[] shortcutSymbols={"♧","⚒","▤","⌖"};String[] shortcutLabels={"Minha Moto","Serviços","Orçamento","Localização"};
-  Runnable[] shortcutActions={this::openGarage,this::openServicesMenu,this::openQuote,this::openWorkshopMap};
+  String[] shortcutSymbols={"♧","⚒","▣","⌖"};String[] shortcutLabels={"Minha Moto","Serviços","Peças","Localização"};
+  Runnable[] shortcutActions={this::openGarage,this::openServicesMenu,this::openPartsMenu,this::openWorkshopMap};
   for(int i=0;i<4;i++){LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(80),1);if(i<3)sp.rightMargin=dp(7);shortcuts.addView(shortcut(shortcutSymbols[i],shortcutLabels[i],shortcutActions[i]),sp);}
   LinearLayout.LayoutParams shortcutsLp=new LinearLayout.LayoutParams(-1,-2);shortcutsLp.bottomMargin=dp(16);contentBox.addView(shortcuts,shortcutsLp);
   LinearLayout reviewBanner=new LinearLayout(this);reviewBanner.setGravity(Gravity.CENTER_VERTICAL);reviewBanner.setPadding(dp(15),dp(13),dp(13),dp(13));
-  android.graphics.drawable.GradientDrawable reviewBg=gradient(new int[]{0xff272326,0xff101113},15);reviewBg.setStroke(dp(1),0xffa32432);reviewBanner.setBackground(reviewBg);
+  android.graphics.drawable.GradientDrawable reviewBg=gradient(new int[]{0xff272326,0xff101113},15);reviewBg.setStroke(dp(1),0xffa32432);reviewBg.setStroke(dp(2),0xffd61c2d);reviewBanner.setBackground(reviewBg);
   reviewBanner.addView(text("⚙",35,ACCENT,true));LinearLayout reviewText=vertical();reviewText.setPadding(dp(12),0,0,0);reviewText.addView(text("Revisão Completa",20,WHITE,true));reviewText.addView(text("Mais segurança e desempenho para sua moto.",12,MUTED,false));reviewBanner.addView(reviewText,new LinearLayout.LayoutParams(0,-2,1));reviewBanner.addView(text("›",28,ACCENT,true));reviewBanner.setOnClickListener(v->openRevisionChecklist());
-  LinearLayout.LayoutParams reviewLp=new LinearLayout.LayoutParams(-1,-2);reviewLp.bottomMargin=dp(16);contentBox.addView(reviewBanner,reviewLp);
+  LinearLayout.LayoutParams reviewLp=new LinearLayout.LayoutParams(-1,dp(106));reviewLp.bottomMargin=dp(16);contentBox.addView(reviewBanner,reviewLp);
   LinearLayout rescueBar=new LinearLayout(this);rescueBar.setGravity(Gravity.CENTER_VERTICAL);rescueBar.setPadding(dp(15),dp(8),dp(12),dp(8));rescueBar.setBackground(rounded(0xff211d26,0xff69404b,16));
   TextView rescueLabel=text("📍  RESGATE COM LOCALIZAÇÃO",12,WHITE,true);rescueBar.addView(rescueLabel,new LinearLayout.LayoutParams(0,-2,1));
   TextView rescueArrow=text("SOLICITAR  ↗",11,ACCENT,true);rescueBar.addView(rescueArrow);
@@ -322,6 +324,9 @@ public class MainActivity extends Activity {
   AlertDialog dialog=new AlertDialog.Builder(this).setTitle("SERVIÇOS").setView(panel).setNegativeButton("FECHAR",null).create();
   for(int i=0;i<names.length;i++){final int index=i;LinearLayout line=new LinearLayout(this);line.setGravity(Gravity.CENTER_VERTICAL);line.setPadding(dp(15),dp(9),dp(12),dp(9));line.setBackground(rounded(0xff202124,0xff494b50,14));LinearLayout copy=vertical();copy.addView(text(names[i],15,WHITE,true));copy.addView(text(details[i],12,MUTED,false));line.addView(copy,new LinearLayout.LayoutParams(0,-2,1));line.addView(text("›",25,ACCENT,true));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(8);list.addView(line,lp);line.setOnClickListener(v->{dialog.dismiss();if(index==0)openRevisionChecklist();else{openQuote();toast("Selecione o serviço: "+names[index]);}});}
   panel.addView(scroll,new LinearLayout.LayoutParams(-1,Math.min(dp(540),getResources().getDisplayMetrics().heightPixels*2/3)));dialog.show();styleRescueDialog(dialog);
+ }
+ void openPartsMenu(){
+  AlertDialog dialog=new AlertDialog.Builder(this).setTitle("PEÇAS • SAM MOTTO'S").setMessage("Consulte a disponibilidade e os valores de peças diretamente com a oficina. O catálogo online ainda não está disponível.").setPositiveButton("CONSULTAR NO WHATSAPP",(d,w)->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+SHOP_WHATSAPP+"?text="+Uri.encode("Olá, gostaria de consultar peças para minha moto."))));}catch(Exception e){toast("Não foi possível abrir o WhatsApp.");}}).setNegativeButton("FECHAR",null).create();dialog.show();styleRescueDialog(dialog);
  }
  void openContactMenu(){
   String[] labels={"WhatsApp da oficina","Ligar para a oficina","Localização no mapa","Instagram oficial"};
