@@ -41,7 +41,7 @@ async function sort(){if(!pos){el('gpsText').textContent='Aguardando GPS...';Nat
 function allMaps(){let a=orders.filter(o=>!o.done);if(!a.length){alert('Adicione pedidos');return}let destination=a[a.length-1].addr;let way=a.slice(0,-1).map(o=>o.addr).join('|');let u='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+encodeURIComponent(destination)+(way?'&waypoints='+encodeURIComponent(way):'');location.href=u}
 window.gpsStatus=m=>{el('gpsText').textContent=m};window.scanStatus=m=>{el('ocr').textContent=m};window.scanError=window.scanStatus;
 window.scanResult=text=>{
- const raw=String(text||'').replace(/\r/g,'');
+ const raw=String(text||'').replace(/\r/g,'').replace(/[：﹕]/g,':').replace(/[‐‑‒–—]/g,'-');
  const lines=raw.split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
  const clean=x=>String(x||'').replace(/^[\s:;#\-–|]+|[\s|]+$/g,'').trim();
  const label=(re)=>{
@@ -52,20 +52,20 @@ window.scanResult=text=>{
    return '';
  };
  const labeled=(re)=>{const m=raw.match(re);return m?clean(m[1]):'';};
- const streetRe=/\b(?:rua|r\.|avenida|av\.?|travessa|alameda|rodovia|estrada|praça|praca|viela|ruela)\s+[\p{L}\d]/iu;
- const addressLabel=/^(?:endere[cç]o\s*(?:de\s*)?entrega|entregar\s*em|entrega\s*em|destino|cliente\s*endereco)\s*[:\-–]?\s*/i;
- const pickupLabel=/^(?:endere[cç]o\s*(?:de\s*)?retirada|retirada\s*em|coleta\s*em|estabelecimento|restaurante|loja)\s*[:\-–]?\s*/i;
+ const streetRe=/\b(?:rua|r\.|avenida|av\.?|travessa|tv\.?|alameda|al\.?|rodovia|rod\.?|estrada|est\.?|praça|praca|pç\.?|viela|ruela|quadra|qd\.?)\s+[\p{L}\d]/iu;
+ const addressLabel=/^(?:(?:endere[cç]o|local|logradouro)\s*(?:de\s*|para\s*|do\s*)?(?:entrega|cliente|destinat[aá]rio)|entregar\s*(?:em|para)|entrega\s*(?:em|para)|destino|dados\s*do\s*cliente|end\.\s*entrega|end\.\s*cliente)\s*[:\-]?\s*/i;
+ const pickupLabel=/^(?:(?:endere[cç]o|local)\s*(?:de\s*)?(?:retirada|coleta|origem)|retirada\s*em|coleta\s*em|estabelecimento|restaurante|loja|origem)\s*[:\-]?\s*/i;
  const addressLine=lines.findIndex(x=>addressLabel.test(x));
  const pickupLine=lines.findIndex(x=>pickupLabel.test(x));
  const near=(index,range=4)=>index<0?[]:lines.slice(index,Math.min(lines.length,index+range));
- const streetLines=lines.filter(x=>streetRe.test(x));
+ const streetLines=lines.filter(x=>streetRe.test(x));const pickupCut=pickupLine>=0?pickupLine:0;const deliveryCut=addressLine>=0?addressLine:lines.length;const deliverySection=addressLine>=0?lines.slice(addressLine,Math.min(lines.length,addressLine+12)):lines.slice(Math.min(lines.length,pickupCut+1));
  const strip=x=>clean(x).replace(/^(?:endere[cç]o|destino|entrega|retirada)\s*[:\-–]\s*/i,'');
  let address=strip(label(addressLabel));
  let pickup=strip(label(pickupLabel));
  if(!streetRe.test(address)){
    const candidates=near(addressLine,5).filter(x=>streetRe.test(x)&&!pickupLabel.test(x));
    if(candidates.length)address=strip(candidates[0]);
-   else if(streetLines.length>1)address=strip(streetLines[streetLines.length-1]);
+   else if(streetLines.length>1)address=strip(streetLines[streetLines.length-1]);else if(streetLines.length===1&&pickupLine<0)address=strip(streetLines[0]);
  }
  if(!streetRe.test(pickup)){
    const candidates=near(pickupLine,5).filter(x=>streetRe.test(x));
@@ -73,7 +73,7 @@ window.scanResult=text=>{
    else if(streetLines.length>1)pickup=strip(streetLines[0]);
  }
  if(address.toLowerCase()===pickup.toLowerCase())pickup='';
- const context=addressLine>=0?near(addressLine,8).filter((x,i)=>i===0||!pickupLabel.test(x)):streetLines.length>1?lines.slice(Math.max(0,lines.lastIndexOf(streetLines[streetLines.length-1])),Math.max(0,lines.lastIndexOf(streetLines[streetLines.length-1]))+6):[];
+ const context=addressLine>=0?deliverySection.filter((x,i)=>i===0||!pickupLabel.test(x)):streetLines.length>1?lines.slice(Math.max(0,lines.lastIndexOf(streetLines[streetLines.length-1])),Math.max(0,lines.lastIndexOf(streetLines[streetLines.length-1]))+8):[];
  const addrContext=[address,...context].filter(Boolean).join('\n');
  const valueFrom=(re)=>{const m=addrContext.match(re);return m?clean(m[1]):'';};
  const streetMatch=address.match(streetRe);
@@ -95,9 +95,9 @@ window.scanResult=text=>{
  state=/^(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)$/i.test(state)?state.toUpperCase():'';
  const floor=labeled(/(?:andar|apartamento|apto|bloco|torre|sala)\s*[:#-]?\s*([^\n]+)/i);
  const reference=labeled(/(?:refer[eê]ncia|complemento|observa[cç][aã]o|instru[cç][oõ]es)\s*[:\-]\s*([^\n]+)/i);
- const num=labeled(/(?:pedido|order|n[úu]mero\s*do\s*pedido)\s*(?:n[º°o.]*)?\s*[:#-]\s*([A-Z0-9-]{3,})/i);
- const name=label(/^(?:cliente|destinat[aá]rio|recebedor|consumidor|nome\s*(?:do\s*cliente|do\s*destinat[aá]rio)?)\s*[:\-–]?\s*/i);
- const locator=labeled(/(?:localizador|c[oó]digo\s*(?:de\s*entrega)?|pin)\s*[:#-]\s*([A-Z0-9-]{3,})/i);
+ const num=labeled(/(?:pedido|order|comanda|senha|n[úu]mero\s*do\s*pedido)\s*(?:n[º°o.]*)?\s*[:#-]\s*([A-Z0-9-]{2,})/i);
+ const name=label(/^(?:cliente|destinat[aá]rio|recebedor|consumidor|nome\s*(?:do\s*cliente|do\s*destinat[aá]rio|para\s*entrega)?|entregar\s*para|pedido\s*para)\s*[:\-]?\s*/i);
+ const locator=labeled(/(?:localizador|c[oó]digo\s*(?:de\s*entrega)?|pin|c[oó]digo\s*de\s*confirma[cç][aã]o)\s*[:#-]\s*([A-Z0-9-]{3,})/i);
  const set=(id,v)=>{if(v)el(id).value=clean(v)};
  for(const id of ['num','name','addr','street','houseNumber','floor','district','city','state','reference','locator'])el(id).value='';
  set('num',num);if(name&&!streetRe.test(name))set('name',name);
@@ -106,12 +106,12 @@ window.scanResult=text=>{
  set('district',district.replace(/^bairro\s*/i,''));set('city',city);set('state',state);
  set('floor',floor);set('reference',reference);
  const composed=[street,houseNumber,district,city&&state?city+' - '+state:city||state].filter(Boolean).join(', ');
- set('addr',composed||address);
+ set('addr',composed||address);if(!street&&pickup&&address&&address.toLowerCase()===pickup.toLowerCase())el('addr').value='';
  const pay=label(/^(?:pagamento|forma\s*de\s*pagamento)\s*[:\-–]?\s*/i).toLowerCase();
  if(pay)el('pay').value=pay.includes('pix')?'PIX':pay.includes('dinheiro')?'Dinheiro':pay.includes('cart')?'Cartão':'Pago no app';
  el('rawOcr').textContent=raw;
  const found=[num,name,street,houseNumber,district,city,state,pickup,locator].filter(Boolean).length;
- el('ocr').textContent=(street?'✓ Foto analisada':'⚠ Rua não identificada')+' • '+found+'/9 campos encontrados. '+(street?'Confira os campos separados antes de salvar.':'Fotografe a comanda inteira, bem iluminada e sem reflexos. Campos ilegíveis ficam vazios.');
+ el('ocr').textContent=(street?'✓ Foto analisada':'⚠ Rua não identificada')+' • '+found+'/9 campos encontrados. '+(street?'Confira os campos separados antes de salvar; modelos de comandas diferentes podem exigir correção manual.':'Fotografe a comanda inteira, bem iluminada e sem reflexos. Campos ilegíveis ficam vazios.');
  if(street&&!pos&&window.Native&&Native.gps)Native.gps();
 };
 function render(){let p=orders.filter(o=>!o.done);el('qty').textContent=p.length;let d=0,at=pos;if(at){for(let o of p){if(o.lat!=null){d+=hav(at,o);at=o}}}let km=routeKm||d;el('distance').textContent=km?km.toFixed(1):'—';el('fuelCost').textContent=km?'R$ '+(km/Math.max(1,+el('cons').value)*(+el('price').value)).toFixed(2):'—';el('orders').innerHTML=orders.length?orders.map((o,i)=>'<div class="order"><strong>'+(i+1)+'. '+clean(o.name||'Cliente')+' • #'+clean(o.num)+'</strong><p>📍 '+clean(o.addr)+'<br>Retirada: '+clean(o.pickup||'Não informada')+'<br>Número: '+clean(o.houseNumber||'—')+' • '+clean(o.floor||'Sem andar')+'<br>Bairro: '+clean(o.district||'—')+'<br>Referência: '+clean(o.reference||'—')+'<br>Localizador: '+clean(o.locator)+' • '+clean(o.pay)+(o.done?' • ENTREGUE':'')+'</p><div class="actions"><button onclick="nav('+o.id+')">↗ GPS</button><button onclick="done('+o.id+')">'+(o.done?'Reabrir':'✓ Entregue')+'</button><button onclick="remove('+o.id+')">Excluir</button></div></div>').join(''):'Nenhuma entrega ainda';if(pos)el('gpsText').textContent='GPS: '+pos.lat.toFixed(5)+', '+pos.lon.toFixed(5)}
