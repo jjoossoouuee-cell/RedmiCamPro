@@ -238,6 +238,11 @@ option{background:#161719;color:#fff}
 #header .head-button.right .svg{color:#f0c264}
 .photo img[src="gear_reference.webp"]{image-rendering:auto;filter:contrast(1.09) brightness(1.035) saturate(1.04);object-position:center}
 
+
+/* The original gear photo is only 186x60px: prevent blurry enlargement. */
+.photo:has(img[src="gear_reference.webp"]){height:102px!important;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at center,#282b30 0%,#101215 73%);border:1px solid #575b63;border-radius:12px}
+.photo img[src="gear_reference.webp"]{display:block!important;flex:none;width:186px!important;height:60px!important;max-width:calc(100% - 18px);object-fit:contain!important;object-position:center!important;image-rendering:auto;filter:contrast(1.13) brightness(1.07) saturate(1.06) drop-shadow(0 3px 5px #000)}
+
 </style></head>
 <body><div id="app"><header id="header"></header><main id="content" role="main"></main><nav id="nav"></nav></div><aside id="drawer" class="drawer" onclick="closeDrawer()"><div class="drawer-pane" onclick="event.stopPropagation()"><div class="caps">SAM MOTTO'S • MENU</div><div class="accentline"></div><div id="drawer-links"></div></div></aside>
 <script>
