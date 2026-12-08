@@ -245,7 +245,29 @@ function quote(){
  return h;
 }
 function changeService(el){if(el.checked){if(!selectedServices.includes(el.value))selectedServices.push(el.value)}else{selectedServices=selectedServices.filter(function(x){return x!==el.value})}save('selectedServices',selectedServices);el.closest('label').classList.toggle('active',el.checked)}
-function sendQuote(){let model=value('qbike'),manual=value('qmanual'),name=value('qcustomer'),tel=value('qphone');let moto=model==='informar'?(manual||quoteManualBike):model;if(!moto){Sam.toast('Escolha ou informe uma moto');return}if(!selectedServices.length){Sam.toast('Selecione pelo menos um serviço');return}if(!name||tel.replace(/\D/g,'').length<10){Sam.toast('Informe nome e WhatsApp com DDD');return}let txt="*ORÇAMENTO — SAM MOTTO'S*\n\nCliente: "+name+"\nContato: "+tel+"\nMoto: "+moto+"\nServiços: "+selectedServices.join(', ')+"\nDescrição: "+(value('qnotes')||'Não informada')+"\n\nSolicito avaliação e orçamento.";Sam.whatsapp(txt)}
+function sendQuote(){
+ let model=value('qbike'),manual=value('qmanual'),name=value('qcustomer'),tel=value('qphone');
+ let moto=model==='informar'?(manual||quoteManualBike):model;
+ if(!moto){Sam.toast('Escolha ou informe uma moto');return}
+ if(!selectedServices.length){Sam.toast('Selecione pelo menos um serviço');return}
+ if(!name||tel.replace(/\D/g,'').length<10){Sam.toast('Informe nome e WhatsApp com DDD');return}
+ let lines=[
+ '🔧 *SAM MOTTO\u0027S | SOLICITAÇÃO DE ORÇAMENTO*',
+ '━━━━━━━━━━━━━━━━━━',
+ '',
+ '👤 *CLIENTE*',
+ '• Nome: '+name,
+ '• WhatsApp: '+tel,
+ '',
+ '🏍️ *MOTOCICLETA*',
+ '• Modelo: '+moto,
+ '',
+ '🛠️ *SERVIÇOS SOLICITADOS*'
+ ];
+ selectedServices.forEach(function(serv,i){lines.push((i+1)+'. '+serv)});
+ lines.push('','📝 *OBSERVAÇÕES*',value('qnotes')||'Não informadas','','📋 *STATUS: AGUARDANDO AVALIAÇÃO*','','💬 Olá! Gostaria de receber uma avaliação e orçamento para minha moto.','','_Enviado pelo aplicativo SAM MOTTO\u0027S_');
+ Sam.whatsapp(lines.join('\n'));
+}
 function revision(){return '<div class="row" style="gap:12px;margin:7px 0 12px">'+ico('wrench')+'<p class="subheading" style="margin:0">Itens essenciais para rodar com segurança e desempenho.</p></div><div class="card revision-list">'+allRevision.map(function(x){return '<label class="checkrow"><input class="check revcheck" type="checkbox" value="'+x+'" '+(selectedRevision.includes(x)?'checked':'')+'><span>'+esc(x)+'</span></label>'}).join('')+'</div><div style="height:8px"></div>'+primary('Continuar','revisionNext()')}
 function revisionNext(){selectedRevision=[...document.querySelectorAll('.revcheck:checked')].map(function(x){return x.value});if(!selectedRevision.length){Sam.toast('Escolha pelo menos um item');return}save('revision',selectedRevision);selectedServices=['Revisão Geral'];save('selectedServices',selectedServices);go('quote')}
 function services(){return '<div class="section-heading">Nossos principais serviços</div>'+cats.map(function(x){return line(x[0],x[2],x[1],"chooseService('"+x[0]+"')")}).join('')}
@@ -256,7 +278,23 @@ function requestRescueGps(){rescueGpsStatus('Buscando localização…');try{Sam
 function rescueGpsError(message){rescueGpsStatus(message||'Não foi possível localizar. Digite o endereço manualmente.')}
 let rescueGpsLink='';
 function fillGps(lat,lng,address){rescueGpsLink='https://maps.google.com/?q='+lat+','+lng;let input=document.getElementById('pickup');if(input){if(address&&address.trim()){input.value=address;rescueGpsStatus('Endereço aproximado pelo GPS. Confira o número e adicione um ponto de referência.')}else{rescueGpsStatus('GPS encontrado. Preencha o endereço e o ponto de referência para facilitar o resgate.')}Sam.toast('Localização GPS obtida')}}
-function requestManualRescue(){let loc=value('pickup'),phone=value('rphone');if(!loc||phone.replace(/\D/g,'').length<10){Sam.toast('Informe local de coleta e telefone com DDD');return}Sam.whatsapp("*RESGATE — SAM MOTTO'S*\n\nColeta: "+loc+"\nPonto de referência: "+(value('reference')||'Não informado')+(rescueGpsLink?"\nLocalização GPS: "+rescueGpsLink:'')+"\nDestino: "+(value('destination')||'A combinar')+"\nContato: "+phone+"\nProblema: "+(value('rproblem')||'A informar')+"\n\nGostaria de confirmar a disponibilidade do serviço.")}
+function requestManualRescue(){
+ let loc=value('pickup'),phone=value('rphone');
+ if(!loc||phone.replace(/\D/g,'').length<10){Sam.toast('Informe local de coleta e telefone com DDD');return}
+ let lines=[
+ '🚨 *SAM MOTTO\u0027S | PEDIDO DE RESGATE*',
+ '━━━━━━━━━━━━━━━━━━',
+ '',
+ '📍 *LOCAL DE COLETA*',
+ loc,
+ '',
+ '🏪 *PONTO DE REFERÊNCIA*',
+ value('reference')||'Não informado'
+ ];
+ if(rescueGpsLink)lines.push('','🗺️ *ABRIR LOCALIZAÇÃO NO MAPA*',rescueGpsLink);
+ lines.push('','🏁 *DESTINO*',value('destination')||'A combinar','','📱 *CONTATO DO CLIENTE*',phone,'','🔧 *PROBLEMA RELATADO*',value('rproblem')||'A informar','','⏳ *STATUS: AGUARDANDO CONFIRMAÇÃO*','','💬 Olá! Gostaria de confirmar a disponibilidade do resgate.','','_Enviado pelo aplicativo SAM MOTTO\u0027S_');
+ Sam.whatsapp(lines.join('\n'));
+}
 function garage(){let b=bikes(),plates=read('plates',{});let h='<div style="text-align:center;margin:0 0 14px">'+ico('bike')+'<p class="subheading">Gerencie suas motos, manutenções e histórico sem sair do aplicativo.</p></div>';if(!b.length)h+='<div class="card empty">Nenhuma moto cadastrada. Adicione sua moto para começar.</div>';else h+='<div class="card"><b>Minhas motos ('+b.length+')</b>'+b.map(function(label,i){return '<div class="line-item"><span class="lead">'+ico('bike')+'</span><span class="grow"><span class="title">'+esc(label)+'</span><span class="subtitle">'+(plates[label]?'Placa: '+esc(plates[label]):'Moto cadastrada')+'</span></span><button class="flat red" onclick="selectGarageBike('+i+')">Selecionar</button><button class="flat" aria-label="Excluir moto" onclick="removeGarageBike('+i+')">'+ico('trash')+'</button></div>'}).join('')+'</div>';return h+line('Histórico de Manutenções','Seus serviços registrados','gear',"go('history')")+line('Próximas Revisões','Planeje a manutenção','calendar',"go('reminders')")+line('Alertas e Lembretes','Consulte seus lembretes','bell',"go('notifications')")+line('Adicionar Outra Moto','Cadastrar novo veículo','plus',"go('newbike')")}
 function selectGarageBike(i){let b=bikes();if(!b[i])return;quoteBike=b[i];Sam.toast('Moto selecionada para orçamento');go('quote')}
 function removeGarageBike(i){let b=bikes();if(!b[i]||!confirm('Excluir esta moto da garagem?'))return;Sam.removeGarage(b[i]);let plates=read('plates',{});delete plates[b[i]];save('plates',plates);render();Sam.toast('Moto removida')}
