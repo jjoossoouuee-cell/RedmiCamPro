@@ -198,6 +198,46 @@ option{background:#161719;color:#fff}
 .home-page .home-top-compact .mark .tagline{display:block;margin:3px 0 0;line-height:1.1;letter-spacing:2.2px;color:#e5e8ed;text-align:center}
 .home-page .home-top-compact .workshop:before{bottom:0}
 
+
+/* Semantic icon colors, shared across app pages without changing navigation */
+.svg{color:#d6dce5}
+.svg.red{color:#ff4b60}
+.line-item .lead:has(.svg){color:#dce4ee}
+.line-item .lead .svg{color:#dce4ee}
+.line-item .lead .svg:has(circle){stroke-width:2}
+.line-item:has([onclick*="instagram"]) .lead .svg{color:#f14b92;filter:drop-shadow(0 0 4px rgba(219,50,135,.24))}
+.line-item:has([onclick*="whatsapp"]) .lead .svg{color:#29d36e}
+.line-item:has([onclick*="call()"]) .lead .svg{color:#4acb85}
+.line-item:has([onclick*="location"]) .lead .svg{color:#ff5269}
+.line-item:has([onclick*="message"]) .lead .svg{color:#55baff}
+.line-item:has([onclick*="map()"]) .lead .svg{color:#ff536b}
+.line-item:has([onclick*="history"]) .lead .svg{color:#e6b566}
+.line-item:has([onclick*="reminders"]) .lead .svg{color:#e6b566}
+.line-item:has([onclick*="notifications"]) .lead .svg{color:#f1bf5d}
+.line-item:has([onclick*="quote"]) .lead .svg{color:#7ac5ff}
+.line-item:has([onclick*="rescue"]) .lead .svg{color:#ff6576}
+.line-item:has([onclick*="garage"]) .lead .svg{color:#8fd2ed}
+.line-item:has([onclick*="parts"]) .lead .svg{color:#e3b46b}
+.line-item:has([onclick*="services"]) .lead .svg{color:#b5a4ff}
+.shortcuts .shortcut:nth-child(1) .svg{color:#8fd2ed}
+.shortcuts .shortcut:nth-child(2) .svg{color:#b5a4ff}
+.shortcuts .shortcut:nth-child(3) .svg{color:#e3b46b}
+.shortcuts .shortcut:nth-child(4) .svg{color:#ff5269}
+#nav button:nth-child(1) .svg{color:#a6c6e4}
+#nav button:nth-child(2) .svg{color:#b5a4ff}
+#nav button:nth-child(3) .svg{color:#7ac5ff}
+#nav button:nth-child(4) .svg{color:#2ed578}
+#nav button.active .svg{filter:drop-shadow(0 0 4px currentColor)}
+.part-pic .svg{color:#e6b56c}
+.part-row:nth-child(3n+2) .part-pic .svg{color:#8ac8ec}
+.part-row:nth-child(3n+3) .part-pic .svg{color:#ed7b7b}
+.home-action:first-child .svg{color:#82c6ed}
+.home-action:nth-child(2) .svg{color:#ff6177}
+.rev-banner .svg{color:#f0485e}
+.map-pin .svg{color:#ff5168}
+#header .head-button.right .svg{color:#f0c264}
+.photo img[src="gear_reference.webp"]{image-rendering:auto;filter:contrast(1.09) brightness(1.035) saturate(1.04);object-position:center}
+
 </style></head>
 <body><div id="app"><header id="header"></header><main id="content" role="main"></main><nav id="nav"></nav></div><aside id="drawer" class="drawer" onclick="closeDrawer()"><div class="drawer-pane" onclick="event.stopPropagation()"><div class="caps">SAM MOTTO'S • MENU</div><div class="accentline"></div><div id="drawer-links"></div></div></aside>
 <script>
@@ -237,6 +277,7 @@ shield:'<path d="M12 2 4 5v6c0 5 3 9 8 11 5-2 8-6 8-11V5z"/><path d="m8 12 3 3 5
 send:'<path d="m22 2-7 20-4-9-9-4 20-7zM11 13 22 2"/>',
 image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/><path d="m3 18 6-6 4 4 3-3 5 5"/>'
 };
+N.instagram='<rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.8" cy="6.5" r="1" fill="currentColor" stroke="none"/>';
 function ico(n,cls){return '<svg class="svg '+(cls||'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(N[n]||N.info)+'</svg>'}
 function esc(a){return String(a==null?'':a).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]})}
 function read(k,def){try{var v=Sam.load(k);return v?JSON.parse(v):def}catch(e){return def}}
@@ -346,7 +387,7 @@ function parts(){return '<div class="row"><div style="position:relative;flex:1">
 function renderParts(){let p=document.getElementById('parts-list');if(!p)return;let search=value('partsearch').toLowerCase();let filtered=catalog.filter(function(x){return (partFilter==='Todas'||partFilter===x[1])&&x[0].toLowerCase().includes(search)});p.innerHTML=filtered.length?filtered.map(function(x){return '<div class="part-row"><div class="part-pic">'+ico(x[2])+'</div><div class="grow"><b class="small">'+x[0]+'</b><div class="tiny muted">'+x[1]+'</div><div class="price">Consultar preço</div></div><button class="buy" aria-label="Consultar peça" onclick="askPart(\''+x[0]+'\')">'+ico('cart')+'</button></div>'}).join(''):'<div class="empty">Nenhuma peça encontrada.</div>'}
 function askPart(name){Sam.whatsapp("Olá, SAM MOTTO'S! Gostaria de consultar a disponibilidade e o preço de "+name+" para minha moto.")}
 function locationPage(){return '<div class="map-box"><div class="map-pin">'+ico('pin')+'</div></div><div class="card"><div class="row">'+ico('pin','red')+'<div class="grow"><b>Sam Motto\'s – Mecânica de Motos</b><div class="small muted" style="margin-top:5px">Rua Universo, Jardim Universo<br>Maringá – PR</div></div></div><div class="spacer"></div>'+primary('Abrir no Maps','Sam.map()','pin')+'</div><div class="card"><div class="row">'+ico('clock')+'<div class="grow"><b>Horário de Atendimento</b><div class="subheading">Entre em contato para confirmar os horários disponíveis.</div></div></div></div>'}
-function contact(){return '<div class="section-heading">Fale Conosco</div>'+line('WhatsApp','Atendimento rápido','chat','Sam.whatsappSimple()')+line('Ligar Agora','(44) 99814-0508','phone','Sam.call()')+line('Instagram','Perfil oficial da oficina','globe','Sam.instagram()')+line('Mensagem','Envie sua dúvida pelo WhatsApp','chat',"go('message')")+line('Localização','Como chegar à oficina','pin',"go('location')")}
+function contact(){return '<div class="section-heading">Fale Conosco</div>'+line('WhatsApp','Atendimento rápido','chat','Sam.whatsappSimple()')+line('Ligar Agora','(44) 99814-0508','phone','Sam.call()')+line('Instagram','Perfil oficial da oficina','instagram','Sam.instagram()')+line('Mensagem','Envie sua dúvida pelo WhatsApp','chat',"go('message')")+line('Localização','Como chegar à oficina','pin',"go('location')")}
 function message(){return '<div class="card">'+field('msgname','Seu nome','Como podemos chamar você?')+'<label class="field"><span class="field-label">Mensagem</span><textarea id="msgtext" placeholder="Como podemos ajudar?"></textarea></label></div>'+primary('Enviar Mensagem','sendMessage()','send')}
 function sendMessage(){if(!value('msgtext')){Sam.toast('Digite sua mensagem');return}Sam.whatsapp('Olá, SAM MOTTO\'S!\nNome: '+(value('msgname')||'Não informado')+'\n'+value('msgtext'))}
 function notifications(){let all=read('reminders',[]),events=all.map(function(x){return {name:'Lembrete de revisão',desc:x.name+' • '+x.date,type:'Sistema'}});return '<div class="chips">'+['Todas','Serviços','Orçamentos','Sistema'].map(function(x){return '<button class="'+(noticeFilter===x?'on':'')+'" onclick="noticeFilter=\''+x+'\';render()">'+x+'</button>'}).join('')+'</div>'+(events.filter(function(x){return noticeFilter==='Todas'||x.type===noticeFilter}).map(function(x){return line(x.name,x.desc,'calendar',"go('reminders')")}).join('')||'<div class="card empty">Nenhuma notificação nessa categoria. Os lembretes cadastrados serão exibidos aqui.</div>')+'<p class="subheading">O aplicativo não inventa atualizações de orçamento nem confirmações de resgate.</p>'}
