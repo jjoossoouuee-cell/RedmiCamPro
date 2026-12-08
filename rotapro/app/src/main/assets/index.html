@@ -123,7 +123,7 @@ function allMaps(){let a=orders.filter(o=>!o.done);if(!a.length){alert('Adicione
 window.gpsStatus=m=>{el('gpsText').textContent=m};window.scanStatus=m=>{el('ocr').textContent=m};window.scanError=window.scanStatus;
 window.scanResult=text=>{
  const raw=String(text||'').replace(/\r/g,'').replace(/[：﹕]/g,':').replace(/[‐‑‒–—]/g,'-');
- const lines=raw.split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
+ const lines=raw.split(/\n/).flatMap(x=>x.replace(/\s+/g,' ').trim().split(/\s+(?=(?:Telefone|Fone|Celular|Cidade|Munic[ií]pio|CEP|CNPJ|CPF|UF|Bairro|Cliente|Destinat[aá]rio|Endere[cç]o)\s*\.{0,5}\s*:)/i)).map(x=>x.trim()).filter(Boolean);
  const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const clean=x=>String(x||'').replace(/^[\s:*#\-|]+|[\s*|]+$/g,'').trim();
  const streetRe=/\b(?:rua|r\.|avenida|av\.?|travessa|tv\.?|alameda|al\.?|rodovia|rod\.?|estrada|est\.?|praça|praca|pç\.?|viela|ruela|quadra|qd\.?)\s+[\p{L}\d]/iu;
@@ -178,14 +178,14 @@ window.scanResult=text=>{
  if(!state&&city&&/sarandi|maringa|maringá/i.test(city))state='PR';
  const merchant=header.find(x=>!streetRe.test(x)&&!phoneRe.test(x)&&!itemStart.test(x)&&!/^(?:cliente|destinat[aá]rio|nome|identifica[cç][aã]o|dados\s+do|cnpj|cpf|telefone|fone|endere[cç]o|cidade|uf|cep|raz[aã]o\s+social)\b/i.test(x))||'';
  const customerLabel=label(/^(?:cliente|destinat[aá]rio|recebedor|consumidor|nome(?:\s*do\s*cliente)?)\s*[:\-]\s*/i);
- let name=customerLabel;
+ let name=customerLabel;if(/^(?:endere[cç]o|rua|avenida|av\.|telefone|cidade|identifica[cç][aã]o)\b/i.test(name))name='';
  if(!name&&customerIdx>=0){
    const candidate=lines[customerIdx].replace(/^(?:cliente|destinat[aá]rio|nome)\s*[:\-]\s*/i,'').replace(phoneRe,'').replace(/^\*+|\*+$/g,'').trim();
-   if(candidate.split(/\s+/).length>=2&&!streetRe.test(candidate)){name=candidate;const next=lines[customerIdx+1]||'';if(next&&!streetRe.test(next)&&!itemStart.test(next)){const tail=next.replace(phoneRe,'').replace(/^[\s.*-]+|[\s.*-]+$/g,'').trim();if(tail&&tail.split(/\s+/).length<=4&&!/\d{3,}/.test(tail))name+=' '+tail}}
+   if(candidate.split(/\s+/).length>=2&&!streetRe.test(candidate)&&!/^(?:endere[cç]o|identifica[cç][aã]o|dados\s+do|cidade|telefone|cliente)\b/i.test(candidate)){name=candidate;const next=lines[customerIdx+1]||'';if(next&&!streetRe.test(next)&&!itemStart.test(next)){const tail=next.replace(phoneRe,'').replace(/^[\s.*-]+|[\s.*-]+$/g,'').trim();if(tail&&tail.split(/\s+/).length<=4&&!/\d{3,}/.test(tail))name+=' '+tail}}
  }
- if(!name&&customerIdx>0&&phoneRe.test(lines[customerIdx])){const candidate=lines[customerIdx-1];if(!streetRe.test(candidate))name=candidate}
+ if(!name&&customerIdx>0&&phoneRe.test(lines[customerIdx])){const candidate=lines[customerIdx-1];if(!streetRe.test(candidate)&&!/^(?:endere[cç]o|identifica[cç][aã]o|dados\s+do|cidade|telefone|cliente)\b/i.test(candidate))name=candidate}
  name=clean(name).replace(phoneRe,'').trim();
- const phoneMatch=dest.join(' ').match(phoneRe);
+ const phoneMatch=dest.filter(x=>!/^(?:telefone|fone)\s*\.{0,5}\s*:/i.test(x)||customerIdx>=0).join(' ').match(phoneRe);
  const phone=phoneMatch?phoneMatch[0]:'';
  const orderMatch=lines.map(x=>x.match(orderStart)).find(Boolean);
  const num=orderMatch?orderMatch[1]:'';
@@ -203,7 +203,7 @@ window.scanResult=text=>{
  put('addr',[street,houseNumber,district,city&&state?city+' - '+state:city||state].filter(Boolean).join(', ')||addressBlock);
  if(payment)el('pay').value=payment.includes('pix')?'PIX':payment.includes('dinheiro')?'Dinheiro':payment.includes('cart')?'Cartão':'Pago no app';
  el('rawOcr').textContent=raw;
- const incomplete=!street||!houseNumber||!city;
+ const incomplete=!street||!houseNumber||!city||!name;
  el('ocr').textContent=(incomplete?'⚠ Confira a entrega antes de salvar.':'✓ Comanda analisada.')+' Cliente: '+(name||'não identificado')+' • Retirada: '+(pickup?'identificada':'não identificada')+' • Destino: '+(street?'identificado':'não identificado')+'. Campos extraídos automaticamente; confirme os dados com o papel.';
  if(!pos&&window.Native&&Native.gps)Native.gps();
 };
