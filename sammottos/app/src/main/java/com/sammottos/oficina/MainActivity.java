@@ -13,7 +13,7 @@ import java.util.*;
 import java.text.NumberFormat;
 
 public class MainActivity extends Activity {
- final int BG=0xff101419,PANEL=0xff1d242b,ORANGE=0xffff8b35,WHITE=0xfff4f5f7,MUTED=0xffaeb6c0;
+ final int BG=0xff0c0d10,PANEL=0xff1b1d23,ORANGE=0xffd92e3a,WHITE=0xfff4f5f7,MUTED=0xffaeb3be;
  final String[] brands={"Selecione a marca","Honda","Yamaha","Suzuki","Haojue","Shineray","Royal Enfield","BMW","Outra"};
  final String[] models={"Selecione o modelo","CG 160 Fan","CG 160 Titan","Bros 160","Biz 125","Pop 110i","XRE 300","CB 300F","Fazer 150","Factor 150","FZ25","Lander 250","Crosser 150","Neo 125","Outro modelo"};
  final String[] issues={"Dificuldade para ligar","Motor falhando","Freio com problema","Troca de óleo","Relação / corrente","Problema elétrico","Barulho no motor","Revisão geral","Vazamento","Outro problema"};
@@ -24,30 +24,34 @@ public class MainActivity extends Activity {
  EditText year,km,otherModel,description,customer,phone,neighborhood;
  final LinkedHashSet<Integer> chosen=new LinkedHashSet<>();
  TextView estimate;
+ android.graphics.drawable.GradientDrawable rounded(int color,int stroke,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));if(stroke!=0)d.setStroke(dp(1),stroke);return d;}
+ void section(String name,String helper){LinearLayout card=vertical();card.setPadding(dp(16),dp(16),dp(16),dp(14));card.setBackground(rounded(PANEL,0xff353942,18));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(16);contentBox.addView(card,lp);contentBox=card;title(name);if(helper!=null)contentBox.addView(text(helper,13,MUTED,false));}
+ void endSection(LinearLayout parent){contentBox=parent;}
+
  int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+.5f);}
  @Override public void onCreate(Bundle b){super.onCreate(b);prefs=getSharedPreferences("sam_mottos",MODE_PRIVATE);showForm();}
  TextView text(String s,int size,int color,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);t.setPadding(0,dp(6),0,dp(6));return t;}
  LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
  void space(LinearLayout l,int n){View v=new View(this);l.addView(v,new LinearLayout.LayoutParams(1,dp(n)));}
- void title(String s){contentBox.addView(text(s,20,WHITE,true));space(contentBox,8);}
- EditText edit(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(WHITE);e.setHintTextColor(MUTED);e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ORANGE));contentBox.addView(e,new LinearLayout.LayoutParams(-1,dp(55)));return e;}
- Spinner spinner(String[] values){Spinner sp=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,values);sp.setAdapter(adapter);sp.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ORANGE));contentBox.addView(sp,new LinearLayout.LayoutParams(-1,dp(54)));return sp;}
- Button button(String label,Runnable click){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(BG);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ORANGE));b.setOnClickListener(v->click.run());contentBox.addView(b,new LinearLayout.LayoutParams(-1,dp(52)));return b;}
+ void title(String s){contentBox.addView(text(s,19,WHITE,true));space(contentBox,8);}
+ EditText edit(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTextColor(WHITE);e.setHintTextColor(MUTED);e.setPadding(dp(14),dp(10),dp(14),dp(10));e.setBackground(rounded(0xff101216,0xff40434c,12));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,dp(54));ep.bottomMargin=dp(10);contentBox.addView(e,ep);return e;}
+ Spinner spinner(String[] values){Spinner sp=new Spinner(this);ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,values);sp.setAdapter(adapter);sp.setBackground(rounded(0xff252830,0xff414550,12));LinearLayout.LayoutParams spl=new LinearLayout.LayoutParams(-1,dp(54));spl.bottomMargin=dp(10);contentBox.addView(sp,spl);return sp;}
+ Button button(String label,Runnable click){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(BG);b.setTextSize(15);b.setTypeface(null,Typeface.BOLD);b.setBackground(rounded(ORANGE,0,14));b.setOnClickListener(v->click.run());LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(54));bp.bottomMargin=dp(10);contentBox.addView(b,bp);return b;}
  void page(String heading,String subtitle){
   root=vertical();root.setBackgroundColor(BG);ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);root.addView(scroll,new LinearLayout.LayoutParams(-1,-1));contentBox=vertical();contentBox.setPadding(dp(20),dp(24),dp(20),dp(30));scroll.addView(contentBox);
-  contentBox.addView(text("SAM MOTTO'S  🏍",27,ORANGE,true));contentBox.addView(text(heading,26,WHITE,true));contentBox.addView(text(subtitle,14,MUTED,false));space(contentBox,16);setContentView(root);
+  LinearLayout logoRow=new LinearLayout(this);logoRow.setGravity(Gravity.CENTER_VERTICAL);TextView monogram=text("S",39,ORANGE,true);monogram.setGravity(Gravity.CENTER);monogram.setBackground(rounded(0xff24262b,0xff626873,14));logoRow.addView(monogram,new LinearLayout.LayoutParams(dp(64),dp(64)));LinearLayout wordmark=vertical();wordmark.setPadding(dp(14),0,0,0);wordmark.addView(text("SAM MOTTO'S",23,WHITE,true));wordmark.addView(text("OFICINA DE MOTOS  •  ORÇAMENTO",10,MUTED,true));logoRow.addView(wordmark);contentBox.addView(logoRow);space(contentBox,20);contentBox.addView(text(heading,26,WHITE,true));contentBox.addView(text(subtitle,14,MUTED,false));space(contentBox,16);setContentView(root);
  }
  void showForm(){
   page("Orçamento de motos","Selecione sua moto, conte o problema e envie sua solicitação para a oficina.");
-  title("1. Sua moto");brand=spinner(brands);model=spinner(models);otherModel=edit("Outro modelo, se necessário");year=edit("Ano (ex.: 2022)");year.setInputType(2);km=edit("Quilometragem (opcional)");km.setInputType(2);
-  space(contentBox,14);title("2. O que está acontecendo?");
+  LinearLayout main=contentBox;section("01  •  SUA MOTO","Escolha a marca e informe os dados do veículo.");brand=spinner(brands);model=spinner(models);otherModel=edit("Outro modelo, se necessário");year=edit("Ano (ex.: 2022)");year.setInputType(2);km=edit("Quilometragem (opcional)");km.setInputType(2);endSection(main);
+  section("02  •  PROBLEMA","Selecione um ou mais sintomas.");
   issuesBox=vertical();contentBox.addView(issuesBox);
-  for(int i=0;i<issues.length;i++){final int ix=i;CheckBox check=new CheckBox(this);check.setText(issues[i]);check.setTextColor(WHITE);check.setButtonTintList(android.content.res.ColorStateList.valueOf(ORANGE));check.setOnCheckedChangeListener((v,on)->{if(on)chosen.add(ix);else chosen.remove(ix);refreshEstimate();});issuesBox.addView(check);}
-  description=edit("Descreva os sintomas da moto");description.setSingleLine(false);description.setMinLines(3);description.setGravity(Gravity.TOP);
-  space(contentBox,14);title("3. Seus dados");customer=edit("Seu nome");phone=edit("WhatsApp com DDD");phone.setInputType(3);neighborhood=edit("Bairro (opcional)");period=spinner(new String[]{"Qualquer horário","Manhã","Tarde","Fim do dia"});
-  space(contentBox,12);estimate=text("Estimativa: sob avaliação",19,ORANGE,true);contentBox.addView(estimate);
+  for(int i=0;i<issues.length;i++){final int ix=i;CheckBox check=new CheckBox(this);check.setText(issues[i]);check.setTextColor(WHITE);check.setButtonTintList(android.content.res.ColorStateList.valueOf(ORANGE));check.setPadding(dp(12),dp(7),dp(10),dp(7));check.setBackground(rounded(0xff262932,0xff3b404a,12));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);check.setLayoutParams(cp);check.setOnCheckedChangeListener((v,on)->{if(on)chosen.add(ix);else chosen.remove(ix);refreshEstimate();});issuesBox.addView(check);}
+  description=edit("Descreva os sintomas da moto");description.setSingleLine(false);description.setMinLines(3);description.setGravity(Gravity.TOP);endSection(main);
+  section("03  •  SEUS DADOS","Para a oficina confirmar o atendimento.");customer=edit("Seu nome");phone=edit("WhatsApp com DDD");phone.setInputType(3);neighborhood=edit("Bairro (opcional)");period=spinner(new String[]{"Qualquer horário","Manhã","Tarde","Fim do dia"});endSection(main);
+  section("04  •  PRÉVIA DO ORÇAMENTO","Confira a estimativa antes de enviar.");estimate=text("Estimativa: sob avaliação",19,ORANGE,true);contentBox.addView(estimate);
   contentBox.addView(text("Valores preliminares, sujeitos a inspeção presencial. Peças não incluídas. Problemas graves de freio ou vazamento de combustível exigem avaliação antes de circular.",12,MUTED,false));
-  space(contentBox,10);button("Enviar orçamento pelo WhatsApp",this::sendQuote);space(contentBox,10);button("⚙ Configurações da oficina",this::showSettings);refreshEstimate();
+  space(contentBox,10);button("✉  SOLICITAR ORÇAMENTO NO WHATSAPP",this::sendQuote);space(contentBox,10);endSection(main);button("⚙  Configurações da oficina",this::showSettings);refreshEstimate();
  }
  String value(EditText e){return e.getText().toString().trim();}
  String money(int cents){return NumberFormat.getCurrencyInstance(new Locale("pt","BR")).format(cents/100.0);}
