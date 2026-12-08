@@ -211,7 +211,7 @@ public class MainActivity extends Activity {
   contentBox.addView(footer);
   LinearLayout homeNav=new LinearLayout(this);homeNav.setOrientation(LinearLayout.HORIZONTAL);homeNav.setPadding(dp(6),dp(7),dp(6),dp(7));android.graphics.drawable.GradientDrawable navBg=gradient(new int[]{0xff1e2023,0xff0e0f11},14);navBg.setStroke(dp(1),0xff414b57);homeNav.setBackground(navBg);
   String[] navLabels={"Início","Serviços","Orçamento","Contato"};String[] navSymbols={"⌂","⚒","▤","☎"};
-  Runnable[] navActions={()->{},this::openQuote,this::openQuote,()->{new AlertDialog.Builder(this).setTitle("CONTATO SAM MOTTO'S").setMessage("Entre em contato com a oficina pelo WhatsApp: +55 44 99814-0508").setPositiveButton("ABRIR WHATSAPP",(d,w)->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+SHOP_WHATSAPP)));}catch(Exception e){toast("Não foi possível abrir o WhatsApp.");}}).setNegativeButton("CANCELAR",null).show();}};
+  Runnable[] navActions={()->{},this::openServicesMenu,this::openQuote,this::openContactMenu};
   for(int i=0;i<4;i++){final int n=i;LinearLayout cell=vertical();cell.setGravity(Gravity.CENTER);TextView ni=text(navSymbols[i],21,i==0?ACCENT:WHITE,true);ni.setGravity(Gravity.CENTER);cell.addView(ni);TextView nl=text(navLabels[i],11,i==0?ACCENT:MUTED,i==0);nl.setGravity(Gravity.CENTER);cell.addView(nl);homeNav.addView(cell,new LinearLayout.LayoutParams(0,dp(55),1));cell.setOnClickListener(v->navActions[n].run());}
   LinearLayout.LayoutParams navLp=new LinearLayout.LayoutParams(-1,-2);navLp.topMargin=dp(12);contentBox.addView(homeNav,navLp);
   setContentView(root);
