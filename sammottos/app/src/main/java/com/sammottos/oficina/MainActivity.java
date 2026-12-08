@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
   LinearLayout hero=vertical();hero.setPadding(dp(22),dp(24),dp(22),dp(22));
   hero.setBackground(gradient(new int[]{0xff283746,0xff16212b,0xff101920},28));hero.setElevation(dp(7));
   TextView kicker=text("●  SUA OFICINA, A UM TOQUE",10,ACCENT,true);kicker.setLetterSpacing(.12f);hero.addView(kicker);
-  TextView headline=text("MOTO PARADA?\\nA GENTE\\nRESOLVE.",36,WHITE,true);headline.setLineSpacing(-dp(2),1f);headline.setLetterSpacing(-.025f);hero.addView(headline);
+  TextView headline=text("MOTO PARADA?\nA GENTE\nRESOLVE.",36,WHITE,true);headline.setLineSpacing(-dp(2),1f);headline.setLetterSpacing(-.025f);hero.addView(headline);
   View orangeLine=new View(this);orangeLine.setBackground(gradient(new int[]{0xffffb45c,0xffec5837},2));
   LinearLayout.LayoutParams lineLp=new LinearLayout.LayoutParams(dp(84),dp(4));lineLp.setMargins(0,dp(12),0,dp(14));hero.addView(orangeLine,lineLp);
   hero.addView(text("Manutenção, diagnóstico e resgate de motos. Fale direto com quem entende.",14,0xffd5dce3,false));
@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
   section("02  •  O QUE ACONTECEU?","Marque os sintomas para orientar o atendimento.");
   LinearLayout defects=contentBox;issuesBox=vertical();contentBox.addView(issuesBox);
   for(int i=0;i<issues.length;i++){final int ix=i;CheckBox check=new CheckBox(this);check.setText(issues[i]);check.setTextColor(WHITE);check.setButtonTintList(android.content.res.ColorStateList.valueOf(ORANGE));check.setTextSize(14);check.setMinHeight(dp(50));check.setPadding(dp(12),dp(5),dp(10),dp(5));check.setBackground(rounded(0xff141b26,0xff354355,15));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(9);check.setLayoutParams(cp);check.setOnCheckedChangeListener((v,on)->{if(on)chosen.add(ix);else chosen.remove(ix);check.setBackground(rounded(on?0xff492532:0xff141b26,on?ORANGE:0xff354355,15));refreshEstimate();});issuesBox.addView(check);}
-  contentBox.addView(text("REGIÕES DA MOTOCICLETA",12,0xfff08a97,true));contentBox.addView(text("Escolha uma região para avaliação. A seleção 3D estará disponível apenas quando houver modelo técnico validado.",12,MUTED,false));
+  contentBox.addView(text("REGIÕES DA MOTOCICLETA",12,0xfff08a97,true));contentBox.addView(text("Escolha uma região para avaliação. Marque as peças ou regiões que precisam de atenção.",12,MUTED,false));
   for(String component:components){CheckBox item=new CheckBox(this);item.setText(component);item.setTextColor(WHITE);item.setMinHeight(dp(46));item.setButtonTintList(android.content.res.ColorStateList.valueOf(ORANGE));item.setOnCheckedChangeListener((v,checked)->{if(checked)selectedComponents.add(component);else selectedComponents.remove(component);});contentBox.addView(item);}
   description=edit("Conte mais detalhes do problema");description.setSingleLine(false);description.setMinLines(3);description.setGravity(Gravity.TOP);endSection(stages);
   section("03  •  COMO FALAMOS COM VOCÊ?","Seus dados para confirmar o orçamento.");
@@ -133,7 +133,7 @@ public class MainActivity extends Activity {
   nextStep=button("CONTINUAR  →",this::nextStage);
   Button back=button("←  VOLTAR",()->{if(stage>0){stage--;renderStage();}else new AlertDialog.Builder(this).setMessage("Deseja sair do orçamento?").setPositiveButton("Sim",(d,w)->finish()).setNegativeButton("Não",null).show();});
   back.setTag("back");back.setBackground(rounded(0xff252831,0xff414650,16));
-  contentBox=outer;TextView securityNote=text("ATENDIMENTO AO CLIENTE  •  Preços e agendamentos confirmados pela oficina.",11,MUTED,false);securityNote.setGravity(Gravity.CENTER);outer.addView(securityNote);
+  contentBox=outer;TextView securityNote=text("ATENDIMENTO AO CLIENTE  •  Valores e agendamentos sujeitos à confirmação.",11,MUTED,false);securityNote.setGravity(Gravity.CENTER);outer.addView(securityNote);
   bottomNav=new LinearLayout(this);bottomNav.setPadding(dp(8),dp(7),dp(8),dp(7));bottomNav.setBackground(rounded(0xff1a2630,0xff3a4d5c,18));LinearLayout.LayoutParams navLp=new LinearLayout.LayoutParams(-1,dp(64));navLp.setMargins(dp(12),0,dp(12),dp(9));root.addView(bottomNav,navLp);
   vehicle.setTag("vehicle");defects.setTag("defects");contacts.setTag("contacts");review.setTag("review");renderStage();
  }
@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
  }
 
  void openRescueWhatsapp(Location location){
-  String locationText=location==null?"Localização não disponível automaticamente. Vou compartilhar meu ponto de referência pelo WhatsApp.":"📍 *Minha localização:* https://www.google.com/maps?q="+location.getLatitude()+","+location.getLongitude();
+  String locationText=location==null?"📍 *Localização:* Não foi possível obter o GPS. Vou informar meu endereço ou ponto de referência abaixo.":"📍 *Minha localização:* https://www.google.com/maps?q="+location.getLatitude()+","+location.getLongitude();
   String message="🆘 *PEDIDO DE RESGATE — SAM MOTTO'S*\n\nMinha moto precisa de resgate.\n"+locationText+"\n\n*Situação da moto:* (descreva aqui)\n*Ponto de referência:* (informe aqui)\n\nPor favor, confirme a disponibilidade do resgate.";
   try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+SHOP_WHATSAPP+"?text="+Uri.encode(message))));}
   catch(Exception e){toast("Não foi possível abrir o WhatsApp.");}
