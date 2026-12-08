@@ -45,6 +45,7 @@ public final class ShowroomActivity extends Activity {
   web.loadUrl("file:///android_asset/showroom.html?page="+start);
  }
  private void migrateLegacyShowroomData(){
+  if(prefs.getBoolean("samui_legacy_migrated",false))return;
   SharedPreferences previous=getSharedPreferences("sam_showroom",MODE_PRIVATE);
   try {
    JSONArray existing=new JSONArray(prefs.getString("garage","[]"));
@@ -66,6 +67,7 @@ public final class ShowroomActivity extends Activity {
    if(old!=null&&!old.isEmpty()&&!prefs.contains("samui_"+key))
     prefs.edit().putString("samui_"+key,old).apply();
   }
+  prefs.edit().putBoolean("samui_legacy_migrated",true).apply();
  }
  private void open(String url) {
   try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url))); }
