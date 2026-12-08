@@ -133,6 +133,18 @@ public class MainActivity extends Activity {
   catch(Exception e){toast("Não foi possível abrir o mapa.");}
  }
  boolean tileTouch(View v,android.view.MotionEvent e){if(e.getAction()==android.view.MotionEvent.ACTION_DOWN)v.animate().scaleX(.97f).scaleY(.97f).setDuration(90).start();else if(e.getAction()==android.view.MotionEvent.ACTION_UP||e.getAction()==android.view.MotionEvent.ACTION_CANCEL)v.animate().scaleX(1).scaleY(1).setDuration(150).start();return false;}
+ LinearLayout serviceTile(String name,String description,String eyebrow,boolean urgent){
+  LinearLayout card=vertical();card.setGravity(Gravity.TOP);card.setPadding(dp(17),dp(18),dp(14),dp(17));
+  android.graphics.drawable.GradientDrawable surface=gradient(urgent?new int[]{0xff48232d,0xff251a24,0xff171b24}:new int[]{0xff303d4b,0xff1c2733,0xff151b25},24);
+  surface.setStroke(dp(1),urgent?0xffa54c5b:0xff526374);card.setBackground(surface);card.setElevation(dp(8));
+  TextView tag=text(eyebrow,10,urgent?0xffffa2ac:0xffb4c3d2,true);tag.setLetterSpacing(.08f);card.addView(tag);
+  View line=new View(this);line.setBackground(gradient(urgent?new int[]{0xfff2586c,0xff662b39}:new int[]{0xffcbd4df,0xff3a4656},3));LinearLayout.LayoutParams lineLp=new LinearLayout.LayoutParams(dp(39),dp(3));lineLp.topMargin=dp(9);lineLp.bottomMargin=dp(15);card.addView(line,lineLp);
+  TextView glyph=text(urgent?"✚":"⚙",27,urgent?0xffff6577:0xffe1e8f0,true);card.addView(glyph);
+  TextView title=text(name,18,WHITE,true);title.setLetterSpacing(.025f);card.addView(title);
+  TextView detail=text(description,12,0xffc5cbd4,false);detail.setMinLines(3);card.addView(detail);
+  TextView cta=text(urgent?"PEDIR AJUDA  ↗":"COMEÇAR  ↗",11,urgent?0xffff8797:0xfff0f4f8,true);cta.setLetterSpacing(.06f);LinearLayout.LayoutParams ctaLp=new LinearLayout.LayoutParams(-1,-2);ctaLp.topMargin=dp(12);card.addView(cta,ctaLp);
+  return card;
+ }
  void page(String heading,String subtitle){
   root=vertical();root.setBackground(gradient(new int[]{0xff0d111a,0xff080a0e,0xff131823},0));
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);
@@ -160,10 +172,8 @@ public class MainActivity extends Activity {
   LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,-2);heroLp.bottomMargin=dp(21);contentBox.addView(hero,heroLp);
   TextView servicesTitle=text("ESCOLHA SEU ATENDIMENTO",12,MUTED,true);servicesTitle.setLetterSpacing(.09f);contentBox.addView(servicesTitle);
   LinearLayout serviceRow=new LinearLayout(this);serviceRow.setOrientation(LinearLayout.HORIZONTAL);
-  LinearLayout quoteTile=vertical();quoteTile.setPadding(dp(15),dp(22),dp(12),dp(20));quoteTile.setBackground(gradient(new int[]{0xff303a49,0xff171d27},22));quoteTile.setElevation(dp(7));
-  quoteTile.addView(text("🔧",30,ACCENT,true));quoteTile.addView(text("ORÇAMENTO  ↗",16,WHITE,true));quoteTile.addView(text("Escolha a moto e descreva o problema",11,MUTED,false));
-  LinearLayout rescueTile=vertical();rescueTile.setPadding(dp(15),dp(22),dp(12),dp(20));rescueTile.setBackground(gradient(new int[]{0xffff4b5e,0xff9e1529},22));rescueTile.setElevation(dp(9));
-  rescueTile.addView(text("🛻",29,WHITE,true));rescueTile.addView(text("RESGATE  ↗",16,WHITE,true));rescueTile.addView(text("Peça ajuda e envie sua localização",11,0xffffd9cc,false));
+  LinearLayout quoteTile=serviceTile("ORÇAMENTO","Escolha sua moto e descreva o problema","01  /  AVALIAÇÃO",false);
+  LinearLayout rescueTile=serviceTile("RESGATE","Solicite ajuda e envie sua localização","02  /  SOCORRO",true);
   LinearLayout.LayoutParams tile1=new LinearLayout.LayoutParams(0,-2,1);tile1.rightMargin=dp(10);serviceRow.addView(quoteTile,tile1);serviceRow.addView(rescueTile,new LinearLayout.LayoutParams(0,-2,1));
   LinearLayout.LayoutParams sr=new LinearLayout.LayoutParams(-1,-2);sr.setMargins(0,dp(9),0,dp(14));contentBox.addView(serviceRow,sr);
   quoteTile.setOnClickListener(v->openQuote());quoteTile.setOnTouchListener((v,e)->tileTouch(v,e));
