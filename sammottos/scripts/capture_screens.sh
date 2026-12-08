@@ -14,6 +14,11 @@ for page in "${screens[@]}"; do
   adb shell am force-stop com.sammottos.oficina || true
   adb shell am start -n com.sammottos.oficina/.ShowroomActivity --es page "${page}"
   sleep 5
+  if ! adb logcat -d -s SAM_UI_READY:I | grep -F "page=${page}" >/dev/null; then
+    echo "FALHA: JavaScript não concluiu a renderização da tela ${page}" >&2
+    adb logcat -d -s SAM_UI_CONSOLE:I | tail -30 >&2
+    exit 1
+  fi
   if ! adb shell pidof com.sammottos.oficina >/dev/null; then
     echo "FALHA: processo encerrou na tela ${page}" >&2
     exit 1
