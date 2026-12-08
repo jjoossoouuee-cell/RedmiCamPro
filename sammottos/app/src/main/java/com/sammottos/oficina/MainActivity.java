@@ -82,6 +82,7 @@ public class MainActivity extends Activity {
  void showForm(){
   chosen.clear();selectedComponents.clear();stage=0;
   page("Sua moto merece cuidado de verdade.","Solicite uma avaliação com a equipe Sam Motto's em poucos passos.");
+  Button ownerEntry=button("ÁREA DO PROPRIETÁRIO  •  ENTRAR",this::showOwnerLogin);ownerEntry.setBackground(rounded(0xff222630,0xff535c6d,13));
   LinearLayout outer=contentBox;
   LinearLayout progress=vertical();progress.setPadding(dp(4),0,dp(4),dp(14));progressLabel=text("ETAPA 1 DE 4",12,0xfff06776,true);progress.addView(progressLabel);
   LinearLayout dots=new LinearLayout(this);for(int i=0;i<4;i++){View dot=new View(this);dot.setTag(i);LinearLayout.LayoutParams d=new LinearLayout.LayoutParams(0,dp(5),1);d.rightMargin=dp(7);dots.addView(dot,d);}progress.addView(dots);outer.addView(progress);
