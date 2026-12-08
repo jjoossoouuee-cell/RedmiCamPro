@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
  int stage=0; LinearLayout stageHost; TextView progressLabel; Button nextStep; LinearLayout bottomNav;
  EditText year,km,otherModel,description,customer,phone,neighborhood;
  String requestedDate="";
+ String orderId="";
  final String[] components={"Motor e cabeçote","Embreagem","Câmbio","Corrente, coroa e pinhão","Freio dianteiro","Freio traseiro","Suspensão dianteira","Suspensão traseira","Rodas e pneus","Sistema elétrico","Bateria","Injeção eletrônica","Escapamento","Carenagens"};
  final LinkedHashSet<String> selectedComponents=new LinkedHashSet<>();
  final LinkedHashSet<Integer> chosen=new LinkedHashSet<>();
@@ -139,8 +140,9 @@ public class MainActivity extends Activity {
   if(brand.getSelectedItemPosition()==0||(model.getSelectedItemPosition()==0&&value(otherModel).isEmpty())||value(year).isEmpty()){toast("Informe marca, modelo e ano da moto");return;}
   if(chosen.isEmpty()&&selectedComponents.isEmpty()&&value(description).isEmpty()){toast("Selecione ou descreva o problema");return;}
   if(value(customer).isEmpty()||value(phone).replaceAll("\\D","").length()<10){toast("Informe nome e WhatsApp com DDD");return;}
+  if(orderId.isEmpty())orderId="SM-"+System.currentTimeMillis();
   String number=SHOP_WHATSAPP;if(!number.matches("55\\d{10,11}")){toast("WhatsApp da oficina indisponível");return;}
-  try{Intent intent=new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+number+"?text="+Uri.encode(quote())));startActivity(intent);}catch(Exception e){toast("Não foi possível abrir o WhatsApp: "+e.getMessage());}
+  try{Intent intent=new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+number+"?text="+Uri.encode(quote())));startActivity(intent);toast("Confirme o envio no WhatsApp. O status ainda não é sincronizado.");}catch(Exception e){toast("Não foi possível abrir o WhatsApp: "+e.getMessage());}
  }
  // Administrative pricing requires authenticated server authorization.
  // No administrative editor is shipped in the customer-facing application.
