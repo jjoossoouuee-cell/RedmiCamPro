@@ -212,7 +212,7 @@ public class MainActivity extends Activity {
   rescueTile.setOnClickListener(v->requestRescue());rescueTile.setOnTouchListener((v,e)->tileTouch(v,e));
   LinearLayout shortcuts=new LinearLayout(this);shortcuts.setOrientation(LinearLayout.HORIZONTAL);
   String[] shortcutSymbols={"♧","⚒","▣","⌖"};String[] shortcutLabels={"Minha Moto","Serviços","Peças","Localização"};
-  Runnable[] shortcutActions={this::openGarage,this::openServicesMenu,this::openPartsMenu,this::openWorkshopMap};
+  Runnable[] shortcutActions={this::openGarage,this::openServicesMenu,this::openPartsMenu,this::showLocationPage};
   for(int i=0;i<4;i++){LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,dp(92),1);if(i<3)sp.rightMargin=dp(7);shortcuts.addView(shortcut(shortcutSymbols[i],shortcutLabels[i],shortcutActions[i]),sp);}
   LinearLayout.LayoutParams shortcutsLp=new LinearLayout.LayoutParams(-1,-2);shortcutsLp.bottomMargin=dp(16);contentBox.addView(shortcuts,shortcutsLp);
   LinearLayout reviewBanner=new LinearLayout(this);reviewBanner.setGravity(Gravity.CENTER_VERTICAL);reviewBanner.setPadding(dp(15),dp(13),dp(13),dp(13));
@@ -246,7 +246,7 @@ public class MainActivity extends Activity {
   contentBox.addView(footer);
   LinearLayout homeNav=new LinearLayout(this);homeNav.setOrientation(LinearLayout.HORIZONTAL);homeNav.setPadding(dp(6),dp(7),dp(6),dp(7));android.graphics.drawable.GradientDrawable navBg=gradient(new int[]{0xff1e2023,0xff0e0f11},14);navBg.setStroke(dp(1),0xff414b57);homeNav.setBackground(navBg);
   String[] navLabels={"Início","Serviços","Orçamento","Contato"};String[] navSymbols={"⌂","⚒","☑","✆"};
-  Runnable[] navActions={()->{},this::openServicesMenu,this::openQuote,this::openContactMenu};
+  Runnable[] navActions={this::showSettings,this::openServicesMenu,this::openQuote,this::openContactMenu};
   for(int i=0;i<4;i++){final int n=i;LinearLayout cell=vertical();cell.setGravity(Gravity.CENTER);TextView ni=text(navSymbols[i],21,i==0?ACCENT:WHITE,true);ni.setGravity(Gravity.CENTER);cell.addView(ni);TextView nl=text(navLabels[i],11,i==0?ACCENT:MUTED,i==0);nl.setGravity(Gravity.CENTER);cell.addView(nl);homeNav.addView(cell,new LinearLayout.LayoutParams(0,dp(60),1));cell.setOnClickListener(v->navActions[n].run());}
   LinearLayout.LayoutParams navLp=new LinearLayout.LayoutParams(-1,dp(86));navLp.setMargins(dp(12),dp(3),dp(12),dp(6));root.addView(homeNav,navLp);
   setContentView(root);
@@ -337,6 +337,28 @@ public class MainActivity extends Activity {
  }
  void openPartsMenu(){
   AlertDialog dialog=new AlertDialog.Builder(this).setTitle("PEÇAS • SAM MOTTO'S").setMessage("Consulte a disponibilidade e os valores de peças diretamente com a oficina. O catálogo online ainda não está disponível.").setPositiveButton("CONSULTAR NO WHATSAPP",(d,w)->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+SHOP_WHATSAPP+"?text="+Uri.encode("Olá, gostaria de consultar peças para minha moto."))));}catch(Exception e){toast("Não foi possível abrir o WhatsApp.");}}).setNegativeButton("FECHAR",null).create();dialog.show();styleRescueDialog(dialog);
+ }
+ void styledMenu(String title,String subtitle,String[] labels,String[] details,Runnable[] actions){
+  LinearLayout wrap=vertical();wrap.setPadding(dp(12),dp(8),dp(12),dp(12));
+  TextView h=text(title,23,WHITE,true);h.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));h.setGravity(Gravity.CENTER);wrap.addView(h);
+  View rule=new View(this);rule.setBackground(gradient(new int[]{0xff09090a,0xfffa1b31,0xff09090a},0));LinearLayout.LayoutParams ruleLp=new LinearLayout.LayoutParams(-1,dp(2));ruleLp.setMargins(dp(42),dp(3),dp(42),dp(14));wrap.addView(rule,ruleLp);
+  if(subtitle!=null&&!subtitle.isEmpty()){TextView sub=text(subtitle,12,MUTED,false);sub.setGravity(Gravity.CENTER);wrap.addView(sub);}
+  ScrollView sc=new ScrollView(this);LinearLayout list=vertical();sc.addView(list);
+  AlertDialog dlg=new AlertDialog.Builder(this).setView(wrap).setNegativeButton("FECHAR",null).create();
+  for(int i=0;i<labels.length;i++){final int idx=i;LinearLayout card=new LinearLayout(this);card.setGravity(Gravity.CENTER_VERTICAL);card.setPadding(dp(13),dp(9),dp(12),dp(9));card.setBackground(rounded(0xff17181b,0xff626367,13));LinearLayout copy=vertical();copy.addView(text(labels[i],15,WHITE,true));if(details!=null&&i<details.length)copy.addView(text(details[i],11,MUTED,false));card.addView(copy,new LinearLayout.LayoutParams(0,-2,1));card.addView(text("❯",19,ACCENT,true));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(7);list.addView(card,cp);card.setOnClickListener(v->{dlg.dismiss();if(actions!=null&&idx<actions.length&&actions[idx]!=null)actions[idx].run();});}
+  wrap.addView(sc,new LinearLayout.LayoutParams(-1,Math.min(dp(550),getResources().getDisplayMetrics().heightPixels*2/3)));dlg.show();styleRescueDialog(dlg);
+ }
+ void showNotifications(){
+  styledMenu("Notificações","Avisos e lembretes da sua oficina",new String[]{"Revisões programadas","Solicitações de orçamento","Atendimento e resgate"},new String[]{"Consulte revisões da sua moto","Envie ou acompanhe diretamente com a oficina","Solicite atendimento pelo WhatsApp"},new Runnable[]{this::openGarage,this::openQuote,this::requestRescue});
+ }
+ void showSettings(){
+  styledMenu("Configurações","Preferências do aplicativo",new String[]{"Minha Moto","Contato da oficina","Notificações","Sobre o aplicativo"},new String[]{"Gerenciar motos cadastradas","WhatsApp, telefone e redes sociais","Lembretes e orientações","SAM MOTTO'S • Visual 2.0"},new Runnable[]{this::openGarage,this::openContactMenu,this::showNotifications,this::showAbout});
+ }
+ void showAbout(){
+  styledMenu("Sobre o App","SAM MOTTO'S • MECÂNICA DE MOTOS",new String[]{"Oficina em Maringá / PR","Solicitar orçamento","Pedir resgate"},new String[]{"Rua Universo, Jardim Universo","Escolha sua moto e o serviço","Atendimento na região"},new Runnable[]{this::openWorkshopMap,this::openQuote,this::requestRescue});
+ }
+ void showLocationPage(){
+  styledMenu("Localização","Rua Universo • Jardim Universo • Maringá / PR",new String[]{"Abrir localização no Google Maps","Falar com a oficina"},new String[]{"Traçar rota até a oficina","Confirmar endereço e horário de atendimento"},new Runnable[]{this::openWorkshopMap,this::openContactMenu});
  }
  void openContactMenu(){
   String[] labels={"WhatsApp da oficina","Ligar para a oficina","Localização no mapa","Instagram oficial"};
