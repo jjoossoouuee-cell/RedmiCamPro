@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
   sp.setOnTouchListener((v,e)->{
    if(e.getAction()==MotionEvent.ACTION_UP){
     String title=sp==brand?"SELECIONE A MARCA":sp==model?"SELECIONE O MODELO":"PREFERÊNCIA DE HORÁRIO";
-    showPicker(sp,title);v.performClick();
+    showPicker(sp,title);
    }
    return true;
   });
