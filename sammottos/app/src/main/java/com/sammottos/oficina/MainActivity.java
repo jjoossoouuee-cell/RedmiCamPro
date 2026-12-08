@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
   LinearLayout.LayoutParams locationLp=new LinearLayout.LayoutParams(-1,-2);locationLp.setMargins(0,dp(12),0,dp(17));contentBox.addView(locationCard,locationLp);
   LinearLayout hero=vertical();hero.setPadding(dp(3),dp(6),dp(3),dp(13));
   TextView kicker=text("●  MECÂNICA DE MOTOS  /  RESGATE",10,ACCENT,true);kicker.setLetterSpacing(.10f);hero.addView(kicker);
-  TextView headline=text("SUA MOTO EM\\nBOAS MÃOS.",31,WHITE,true);headline.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));headline.setLetterSpacing(.01f);hero.addView(headline);
+  TextView headline=text("SUA MOTO EM\nBOAS MÃOS.",31,WHITE,true);headline.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD_ITALIC));headline.setLetterSpacing(.01f);hero.addView(headline);
   hero.addView(text("Manutenção, diagnóstico e socorro para sua moto. Atendimento direto pelo WhatsApp.",13,0xffd4d6dc,false));
   LinearLayout.LayoutParams heroLp=new LinearLayout.LayoutParams(-1,-2);heroLp.bottomMargin=dp(12);contentBox.addView(hero,heroLp);
   TextView servicesTitle=text("COMO PODEMOS AJUDAR?",12,MUTED,true);servicesTitle.setLetterSpacing(.09f);contentBox.addView(servicesTitle);
