@@ -35,7 +35,7 @@ jobs:
           test "$(wc -c < app/src/main/assets/sam_motos_logo.png)" -gt 10000
       - name: Remove checkerboard and embedded lettering from SM emblem
         run: |
-          python -m pip install --quiet pillow numpy
+          python -m pip install --quiet pillow numpy opencv-python-headless
           python scripts/prepare_official_logo.py
       - name: Validate all 12 UI pages and quote/rescue logic
         run: node scripts/test_showroom.js
