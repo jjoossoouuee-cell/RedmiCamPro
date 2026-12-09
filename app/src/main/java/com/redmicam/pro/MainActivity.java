@@ -38,6 +38,13 @@ public class MainActivity extends Activity {
  boolean recordingPaused=false;long pausedAt=0,totalPausedMs=0;Button pauseButton; boolean recording=false,front=false,eisOn=true,eisAvailable=false,oisAvailable=false; int stabilizationMode=0; int softwareStabilization=0,softwareStabilizationStrength=65; final ArrayList<Long> videoZoomTimes=new ArrayList<>(); final ArrayList<Float> videoZoomValues=new ArrayList<>(); long zoomRecordingStart=0; float zoom=1,maxZoom=1;
  Size size=new Size(1920,1080); java.util.ArrayList<Size> supportedVideoSizes=new java.util.ArrayList<>(); Size preferredVideoSize=null; int orientation=90; TextView zoomLabel,qualityLabel,recordTimer; long recordingStarted=0; android.os.Handler uiHandler=new android.os.Handler(android.os.Looper.getMainLooper()); LinearLayout zoomPresets; android.widget.FrameLayout viewfinder; TextView focusMarker; android.graphics.Rect focusArea; boolean focusLocked=false,aeLocked=false; boolean bokehPreview=false,bokehRecord=false; android.widget.ImageView bokehOverlay; Bitmap bokehLastFrame; final ContourBokeh.Tracker bokehTracker=new ContourBokeh.Tracker(); boolean bokehProcessing=false; float bokehX=0.5f,bokehY=0.5f; long bokehFrameTime=0; int focusDepthMode=0; float manualFocusDiopters=0f; int noiseMode=1,whiteBalance=0,sharpnessMode=1,colorProfile=0,performanceProfile=0; CameraCharacteristics activeCharacteristics; boolean gridEnabled=true,torchOn=false,flashAvailable=false; Button torchButton; View zoomDial; int bitrate=20000000; boolean lowLightAuto=false; long lastExposureGesture=0; int fps=30; boolean fps60Available=false; int exposure=0, effect=0; boolean beauty=false; int photoEnhanceMode=0; boolean highQuality=true; boolean initializing=false,nightMode=false,proVisible=false,thermalSaving=false; int thermalStatus=0; boolean autoNight=false,photoBusy=false,smartAuto=true; long lastAutoAdjust=0; int currentIso=0; boolean manualExposure=false; int manualIso=100; long manualShutterNs=16666667L; boolean manualSensorSupported=false; boolean aiStudioBusy=false; boolean zoomDetailBoost=true; boolean logicalMultiCamera=false,zoomRatioSupported=false; float minZoomRatio=1f; String lensReport=""; String activePhysicalLens="não informada"; android.util.Range<Integer> isoLimits; android.util.Range<Long> shutterLimits; int captureGeneration=0; int photoMode=0; View proPanel; TextView thermalLabel; float touchStartX,touchStartY; long lastZoomUpdate=0; float targetZoom=1f; boolean zoomAnimating=false;
  boolean stableAutofocus=false;
+ boolean adaptiveFocus=true, skyMode=false;
+ private Bitmap focusSample;
+ private final int[] focusPixels=new int[48*32];
+ private long lastFocusSample;
+ private int lowContrastSamples, highContrastSamples;
+ private float lastFocusedDistance=Float.NaN;
+ private boolean holdingFocus;
  void savePreferences(){android.content.SharedPreferences.Editor e=getSharedPreferences("redmicam_settings",MODE_PRIVATE).edit();
  e.putInt("bitrate",bitrate);
 e.putInt("fps",fps);
@@ -69,6 +76,8 @@ e.putFloat("zoom",zoom);
 e.putFloat("manualFocusDiopters",manualFocusDiopters);
 e.putLong("manualShutterNs",manualShutterNs);
  e.putBoolean("stableAutofocus",stableAutofocus);
+ e.putBoolean("adaptiveFocus",adaptiveFocus);
+ e.putBoolean("skyMode",skyMode);
  if(preferredVideoSize!=null){e.putInt("preferredWidth",preferredVideoSize.getWidth());e.putInt("preferredHeight",preferredVideoSize.getHeight());}
  e.apply();}
  void restorePreferences(){android.content.SharedPreferences p=getSharedPreferences("redmicam_settings",MODE_PRIVATE);
@@ -102,6 +111,8 @@ zoom=p.getFloat("zoom",zoom);
 manualFocusDiopters=p.getFloat("manualFocusDiopters",manualFocusDiopters);
 manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
  stableAutofocus=p.getBoolean("stableAutofocus",false);
+ adaptiveFocus=p.getBoolean("adaptiveFocus",true);
+ skyMode=p.getBoolean("skyMode",false);
  int w=p.getInt("preferredWidth",0),h=p.getInt("preferredHeight",0);if(w>0&&h>0)preferredVideoSize=new Size(w,h);targetZoom=zoom;
  }
  final Runnable smoothZoom=new Runnable(){public void run(){float diff=targetZoom-zoom;if(Math.abs(diff)<0.008f){zoom=targetZoom;zoomAnimating=false;repeat();if(zoomDial!=null)zoomDial.invalidate();return;}zoom+=diff*0.34f;repeat();if(zoomDial!=null)zoomDial.invalidate();uiHandler.postDelayed(this,24);}};
@@ -156,7 +167,7 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
   recordTimer=new TextView(this);recordTimer.setText("● 00:00  ·  PRONTO");recordTimer.setTextColor(0xffe8edf3);recordTimer.setGravity(Gravity.CENTER);recordTimer.setTextSize(12);recordTimer.setLetterSpacing(0.12f);recordTimer.setPadding(0,9,0,5);bottom.addView(recordTimer);
   TextView buildMark=new TextView(this);buildMark.setText("REDMICAM  /  PRO   •   2.4");buildMark.setTextSize(10);buildMark.setTextColor(0xff7de0cb);buildMark.setGravity(Gravity.CENTER);bottom.addView(buildMark);buildMark.setVisibility(View.GONE);
   setContentView(screen);manager=(CameraManager)getSystemService(CAMERA_SERVICE);uiHandler.postDelayed(thermalCheck,5000);
-  preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){permissions();}public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){}public boolean onSurfaceTextureDestroyed(SurfaceTexture t){close();return true;}public void onSurfaceTextureUpdated(SurfaceTexture t){}});
+  preview.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){public void onSurfaceTextureAvailable(SurfaceTexture t,int w,int h){permissions();}public void onSurfaceTextureSizeChanged(SurfaceTexture t,int w,int h){}public boolean onSurfaceTextureDestroyed(SurfaceTexture t){close();return true;}public void onSurfaceTextureUpdated(SurfaceTexture t){sampleFocusContrast();}});
  }
  int dp(float n){return (int)(getResources().getDisplayMetrics().density*n+0.5f);}
  android.graphics.drawable.GradientDrawable pill(int color,int radius,int stroke){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(radius);d.setStroke(dp(1),stroke);return d;}
@@ -274,7 +285,13 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
  Runnable thermalCheck=()->monitorThermal();
  void toggleBokehPreview(){bokehPreview=!bokehPreview;bokehRecord=bokehPreview;bokehTracker.reset();if(!bokehPreview){bokehOverlay.setVisibility(View.GONE);bokehOverlay.setImageDrawable(null);if(bokehLastFrame!=null){bokehLastFrame.recycle();bokehLastFrame=null;}}else{Toast.makeText(this,"Segmentação experimental: prévia e exportação de vídeo",Toast.LENGTH_LONG).show();updateBokehPreview();}}
  void updateBokehPreview(){if(!bokehPreview||!preview.isAvailable()||isFinishing())return;if(bokehProcessing){uiHandler.postDelayed(()->updateBokehPreview(),390);return;}long now=android.os.SystemClock.elapsedRealtime();if(now-bokehFrameTime<350){uiHandler.postDelayed(()->updateBokehPreview(),350);return;}bokehFrameTime=now;final float fx=bokehX,fy=bokehY;Bitmap shot=null;try{shot=preview.getBitmap(240,Math.max(1,Math.round(240f*preview.getHeight()/Math.max(1,preview.getWidth()))));}catch(Exception ignored){}if(shot!=null){bokehProcessing=true;final Bitmap frame=shot;new Thread(()->{Bitmap result=null;try{result=bokehTracker.render(frame,fx,fy);final Bitmap ready=result;runOnUiThread(()->{if(bokehPreview){Bitmap old=bokehLastFrame;bokehLastFrame=ready;bokehOverlay.setImageBitmap(ready);bokehOverlay.setVisibility(View.VISIBLE);if(old!=null&&old!=ready)old.recycle();}else ready.recycle();});}catch(Exception ignored){if(result!=null)result.recycle();}finally{frame.recycle();bokehProcessing=false;}}).start();}uiHandler.postDelayed(()->updateBokehPreview(),390);}
- void showFocus(){String[] options={"Automático contínuo","Selecionar objeto tocando na tela","PERTO · objetos próximos","MEIO · distância intermediária","LONGE · paisagem / infinito","Travar / destravar exposição","Modo Retrato · prévia + vídeo salvo","Foco estável · "+(stableAutofocus?"ligado":"desligado")+" (reduz busca contínua)"};new android.app.AlertDialog.Builder(this).setTitle("Foco Pro · selecione a distância").setSingleChoiceItems(options,focusDepthMode==1?2:focusDepthMode==2?3:focusDepthMode==3?4:focusLocked?1:0,(d,n)->{if(n==7){stableAutofocus=!stableAutofocus;focusLocked=false;focusArea=null;repeat();savePreferences();message(stableAutofocus?"Foco estável ativado":"Foco contínuo ativado");d.dismiss();return;}if(n==6){toggleBokehPreview();d.dismiss();return;}if(n==5){aeLocked=!aeLocked;repeat();d.dismiss();Toast.makeText(this,aeLocked?"Exposição travada":"Exposição automática",Toast.LENGTH_SHORT).show();return;}if(n==0){focusDepthMode=0;focusLocked=false;focusArea=null;focusMarker.removeCallbacks(hideFocus);focusMarker.setVisibility(View.GONE);repeat();}else if(n==1){focusDepthMode=0;focusLocked=false;focusArea=null;focusMarker.removeCallbacks(hideFocus);focusMarker.setVisibility(View.GONE);repeat();Toast.makeText(this,"Toque no carro ou objeto na imagem",Toast.LENGTH_LONG).show();}else{Float min=activeCharacteristics==null?null:activeCharacteristics.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);if(min==null||min<=0f){Toast.makeText(this,"Esta lente não permite ajustar a distância manualmente. Use o foco por toque.",Toast.LENGTH_LONG).show();d.dismiss();return;}focusDepthMode=n-1;manualFocusDiopters=n==2?min*0.85f:n==3?Math.min(min,0.7f):0f;focusLocked=false;focusArea=null;repeat();Toast.makeText(this,n==2?"Foco perto":n==3?"Foco intermediário":"Foco longe",Toast.LENGTH_SHORT).show();}d.dismiss();}).setNegativeButton("Fechar",null).show();}
+ void showFocus(){String[] options={"Automático contínuo","Selecionar objeto tocando na tela","PERTO · objetos próximos","MEIO · distância intermediária","LONGE · paisagem / infinito","Travar / destravar exposição","Modo Retrato · prévia + vídeo salvo","Foco estável · "+(stableAutofocus?"ligado":"desligado")+" (reduz busca contínua)","Céu e paisagem","Automático adaptativo"};new android.app.AlertDialog.Builder(this).setTitle("Foco Pro · selecione a distância").setSingleChoiceItems(options,skyMode?8:adaptiveFocus&&!stableAutofocus&&focusDepthMode==0&&!focusLocked?9:focusDepthMode==1?2:focusDepthMode==2?3:focusDepthMode==3?4:focusLocked?1:0,(d,n)->{if(n==8||n==9){
+   skyMode=n==8;adaptiveFocus=n==9;stableAutofocus=false;
+   focusDepthMode=0;focusLocked=false;focusArea=null;
+   focusMarker.removeCallbacks(hideFocus);focusMarker.setVisibility(View.GONE);
+   resetAdaptiveFocus();repeat();savePreferences();d.dismiss();return;
+  }if(n<=4||n==7){skyMode=false;adaptiveFocus=false;resetAdaptiveFocus();savePreferences();}
+  if(n==7){stableAutofocus=!stableAutofocus;focusLocked=false;focusArea=null;repeat();savePreferences();message(stableAutofocus?"Foco estável ativado":"Foco contínuo ativado");d.dismiss();return;}if(n==6){toggleBokehPreview();d.dismiss();return;}if(n==5){aeLocked=!aeLocked;repeat();d.dismiss();Toast.makeText(this,aeLocked?"Exposição travada":"Exposição automática",Toast.LENGTH_SHORT).show();return;}if(n==0){focusDepthMode=0;focusLocked=false;focusArea=null;focusMarker.removeCallbacks(hideFocus);focusMarker.setVisibility(View.GONE);repeat();}else if(n==1){focusDepthMode=0;focusLocked=false;focusArea=null;focusMarker.removeCallbacks(hideFocus);focusMarker.setVisibility(View.GONE);repeat();Toast.makeText(this,"Toque no carro ou objeto na imagem",Toast.LENGTH_LONG).show();}else{Float min=activeCharacteristics==null?null:activeCharacteristics.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);if(min==null||min<=0f){Toast.makeText(this,"Esta lente não permite ajustar a distância manualmente. Use o foco por toque.",Toast.LENGTH_LONG).show();d.dismiss();return;}focusDepthMode=n-1;manualFocusDiopters=n==2?min*0.85f:n==3?Math.min(min,0.7f):0f;focusLocked=false;focusArea=null;repeat();Toast.makeText(this,n==2?"Foco perto":n==3?"Foco intermediário":"Foco longe",Toast.LENGTH_SHORT).show();}d.dismiss();}).setNegativeButton("Fechar",null).show();}
  void showWhiteBalance(){String[] labels={"Automático","Luz do dia","Nublado","Incandescente","Fluorescente"};new android.app.AlertDialog.Builder(this).setTitle("Balanço de branco").setSingleChoiceItems(labels,whiteBalance,(d,n)->{whiteBalance=n;repeat();d.dismiss();}).setNegativeButton("Fechar",null).show();}
  void showDetail(){new android.app.AlertDialog.Builder(this).setTitle("Redução de ruído · Camera2").setSingleChoiceItems(new String[]{"Desligada · preserva textura","Rápida · leve","Alta qualidade · quando suportada"},noiseMode,(d,n)->{noiseMode=n;repeat();d.dismiss();message("Redução de ruído: "+new String[]{"Desligada","Rápida","Alta qualidade"}[n]);}).setNegativeButton("Fechar",null).show();}
  void showSharpness(){new android.app.AlertDialog.Builder(this).setTitle("Nitidez · processamento Camera2").setSingleChoiceItems(new String[]{"Natural · sem realce","Detalhada · rápido","Forte · alta qualidade (se suportada)"},sharpnessMode,(d,n)->{sharpnessMode=n;repeat();d.dismiss();message("Nitidez: "+new String[]{"Natural","Detalhada","Forte"}[n]);}).setNegativeButton("Fechar",null).show();}
@@ -394,9 +411,9 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
    manager.openCamera(cameraId,new CameraDevice.StateCallback(){public void onOpened(CameraDevice d){camera=d;configure(false);}public void onDisconnected(CameraDevice d){d.close();camera=null;}public void onError(CameraDevice d,int e){d.close();camera=null;message("Erro de câmera "+e);}},null);
  }catch(Exception e){message("Falha: "+e.getMessage());}}
  void refreshZoom(){if(zoomDial!=null)zoomDial.invalidate();zoomPresets.removeAllViews();for(final float value:new float[]{10f,5f,3f,2f,1f,0.5f}){boolean selected=Math.abs(zoom-value)<0.1f;boolean available=value>=minZoomRatio&&value<=maxZoom+0.01f;TextView z=new TextView(this);z.setText(value==0.5f?"0.5×":((int)value)+"×");z.setGravity(Gravity.CENTER);z.setTextSize(15);z.setTypeface(null,Typeface.BOLD);z.setTextColor(selected?Color.BLACK:available?Color.WHITE:0xff777e88);z.setBackground(makeCircle(selected?0xffffd34f:0xff30343b));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(58,47);p.setMargins(0,3,0,3);zoomPresets.addView(z,p);z.setAlpha(available?1f:0.55f);z.setOnClickListener(v->{if(!available){message(value==0.5f?"Ultrawide não exposta pelo sistema":"Zoom não disponível nesta câmera");return;}setSmoothZoom(value);refreshZoom();});}}
- void tapFocus(float x,float y){if(camera==null||session==null)return;try{bokehTracker.reset();bokehX=Math.max(0.1f,Math.min(0.9f,x/Math.max(1f,preview.getWidth())));bokehY=Math.max(0.1f,Math.min(0.9f,y/Math.max(1f,preview.getHeight())));focusDepthMode=0;CameraCharacteristics ch=activeCharacteristics;int[] modes=ch.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);boolean supportsAuto=false;if(modes!=null)for(int m:modes)if(m==CaptureRequest.CONTROL_AF_MODE_AUTO)supportsAuto=true;if(!supportsAuto){message("Foco manual por toque não suportado");return;}android.graphics.Rect sensor=ch.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);if(sensor==null)return;float nx=Math.max(0,Math.min(1,x/preview.getWidth())),ny=Math.max(0,Math.min(1,y/preview.getHeight()));int w=(int)(sensor.width()/Math.max(1f,zoom)),h=(int)(sensor.height()/Math.max(1f,zoom));int left=sensor.centerX()-w/2,top=sensor.centerY()-h/2;int cx=left+(int)(nx*w),cy=top+(int)(ny*h);int radius=Math.max(45,Math.min(w,h)/12);focusArea=new android.graphics.Rect(Math.max(sensor.left,cx-radius),Math.max(sensor.top,cy-radius),Math.min(sensor.right,cx+radius),Math.min(sensor.bottom,cy+radius));focusLocked=true;focusMarker.setX(x-dp(29));focusMarker.setY(y-dp(29));focusMarker.setVisibility(View.VISIBLE);focusMarker.removeCallbacks(hideFocus);focusMarker.postDelayed(hideFocus,2200);CaptureRequest.Builder b=camera.createCaptureRequest(recording?CameraDevice.TEMPLATE_RECORD:CameraDevice.TEMPLATE_PREVIEW);b.addTarget(previewSurface);if(recording&&recordSurface!=null)b.addTarget(recordSurface);apply(b);b.set(CaptureRequest.CONTROL_AF_MODE,CaptureRequest.CONTROL_AF_MODE_AUTO);b.set(CaptureRequest.CONTROL_AF_TRIGGER,CaptureRequest.CONTROL_AF_TRIGGER_START);session.capture(b.build(),null,null);b.set(CaptureRequest.CONTROL_AF_TRIGGER,CaptureRequest.CONTROL_AF_TRIGGER_IDLE);session.setRepeatingRequest(b.build(),sensorMonitor,uiHandler);message("Foco ajustado · toque na imagem");}catch(Exception e){message("Falha ao ajustar foco");}}
+ void tapFocus(float x,float y){if(camera==null||session==null)return;try{skyMode=false;resetAdaptiveFocus();bokehTracker.reset();bokehX=Math.max(0.1f,Math.min(0.9f,x/Math.max(1f,preview.getWidth())));bokehY=Math.max(0.1f,Math.min(0.9f,y/Math.max(1f,preview.getHeight())));focusDepthMode=0;CameraCharacteristics ch=activeCharacteristics;int[] modes=ch.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);boolean supportsAuto=false;if(modes!=null)for(int m:modes)if(m==CaptureRequest.CONTROL_AF_MODE_AUTO)supportsAuto=true;if(!supportsAuto){message("Foco manual por toque não suportado");return;}android.graphics.Rect sensor=ch.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);if(sensor==null)return;float nx=Math.max(0,Math.min(1,x/preview.getWidth())),ny=Math.max(0,Math.min(1,y/preview.getHeight()));int w=(int)(sensor.width()/Math.max(1f,zoom)),h=(int)(sensor.height()/Math.max(1f,zoom));int left=sensor.centerX()-w/2,top=sensor.centerY()-h/2;int cx=left+(int)(nx*w),cy=top+(int)(ny*h);int radius=Math.max(45,Math.min(w,h)/12);focusArea=new android.graphics.Rect(Math.max(sensor.left,cx-radius),Math.max(sensor.top,cy-radius),Math.min(sensor.right,cx+radius),Math.min(sensor.bottom,cy+radius));focusLocked=true;focusMarker.setX(x-dp(29));focusMarker.setY(y-dp(29));focusMarker.setVisibility(View.VISIBLE);focusMarker.removeCallbacks(hideFocus);focusMarker.postDelayed(hideFocus,2200);CaptureRequest.Builder b=camera.createCaptureRequest(recording?CameraDevice.TEMPLATE_RECORD:CameraDevice.TEMPLATE_PREVIEW);b.addTarget(previewSurface);if(recording&&recordSurface!=null)b.addTarget(recordSurface);apply(b);b.set(CaptureRequest.CONTROL_AF_MODE,CaptureRequest.CONTROL_AF_MODE_AUTO);b.set(CaptureRequest.CONTROL_AF_TRIGGER,CaptureRequest.CONTROL_AF_TRIGGER_START);session.capture(b.build(),null,null);b.set(CaptureRequest.CONTROL_AF_TRIGGER,CaptureRequest.CONTROL_AF_TRIGGER_IDLE);session.setRepeatingRequest(b.build(),sensorMonitor,uiHandler);message("Foco ajustado · toque na imagem");}catch(Exception e){message("Falha ao ajustar foco");}}
  Runnable hideFocus=()->{focusMarker.setVisibility(View.GONE);focusLocked=false;focusArea=null;if(focusDepthMode==0)repeat();};
- void close(){reportedFocusRegion=null;lastFocusExposureUpdate=0;if(photoReader!=null){photoReader.close();photoReader=null;}nativePhotoBusy=false;uiHandler.removeCallbacks(smoothZoom);uiHandler.removeCallbacks(zoomRecordingSampler);zoomAnimating=false;captureGeneration++;photoBusy=false;torchOn=false;updateTorchButton();try{if(session!=null){session.close();session=null;}if(camera!=null){camera.close();camera=null;}if(previewSurface!=null){previewSurface.release();previewSurface=null;}}catch(Exception ignored){}}
+ void close(){resetAdaptiveFocus();if(focusSample!=null){focusSample.recycle();focusSample=null;}reportedFocusRegion=null;lastFocusExposureUpdate=0;if(photoReader!=null){photoReader.close();photoReader=null;}nativePhotoBusy=false;uiHandler.removeCallbacks(smoothZoom);uiHandler.removeCallbacks(zoomRecordingSampler);zoomAnimating=false;captureGeneration++;photoBusy=false;torchOn=false;updateTorchButton();try{if(session!=null){session.close();session=null;}if(camera!=null){camera.close();camera=null;}if(previewSurface!=null){previewSurface.release();previewSurface=null;}}catch(Exception ignored){}}
  private void applyQualityMode(CaptureRequest.Builder request, CaptureRequest.Key<Integer> key,
      int[] supportedModes, int preferred, int highQuality, int fast) {
   if (supportedModes == null) return;
@@ -410,6 +427,78 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
   }
   if (preferred == highQuality && supportsFast) request.set(key, fast);
  }
+ private void resetAdaptiveFocus() {
+  holdingFocus=false;
+  lastFocusedDistance=Float.NaN;
+  lastFocusSample=0;
+  lowContrastSamples=highContrastSamples=0;
+ }
+
+ private boolean canHoldFocus() {
+  if (activeCharacteristics==null) return false;
+  Float distance=activeCharacteristics.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);
+  int[] modes=activeCharacteristics.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);
+  if (distance==null || distance<=0f || modes==null) return false;
+  for (int mode:modes) if (mode==CaptureRequest.CONTROL_AF_MODE_OFF) return true;
+  return false;
+ }
+
+ private boolean usesAdaptiveFocus() {
+  return adaptiveFocus&&!skyMode&&!focusLocked&&!stableAutofocus&&focusDepthMode==0;
+ }
+
+ private void rememberFocusedDistance(CaptureRequest request, TotalCaptureResult result) {
+  if (!usesAdaptiveFocus() || holdingFocus) return;
+  Integer mode=request.get(CaptureRequest.CONTROL_AF_MODE);
+  Integer state=result.get(CaptureResult.CONTROL_AF_STATE);
+  Float distance=result.get(CaptureResult.LENS_FOCUS_DISTANCE);
+  if (mode!=null && mode==CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO &&
+      state!=null && state==CaptureResult.CONTROL_AF_STATE_PASSIVE_FOCUSED &&
+      distance!=null && Float.isFinite(distance) && distance>=0f) {
+   lastFocusedDistance=distance;
+  }
+ }
+
+ private int skyExposure(CameraCharacteristics info, android.util.Range<Integer> range) {
+  if (!skyMode || aeLocked || photoBusy) return exposure;
+  android.util.Rational step=info.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP);
+  if (step==null || step.floatValue()<=0f) return exposure;
+  return Math.max(range.getLower(),exposure-Math.max(1,Math.round(0.67f/step.floatValue())));
+ }
+
+ private void sampleFocusContrast() {
+  if (session==null || !usesAdaptiveFocus() || photoBusy || nativePhotoBusy ||
+      thermalSaving || !Float.isFinite(lastFocusedDistance) || !canHoldFocus()) return;
+  long now=android.os.SystemClock.uptimeMillis();
+  if (now-lastFocusSample<220) return;
+  lastFocusSample=now;
+  if (focusSample==null) focusSample=Bitmap.createBitmap(48,32,Bitmap.Config.ARGB_8888);
+  if (preview.getBitmap(focusSample)==null) return;
+  focusSample.getPixels(focusPixels,0,48,0,0,48,32);
+  int edges=0, strongEdges=0;
+  for (int y=4;y<28;y++) for (int x=6;x<42;x++) {
+   int p=y*48+x;
+   int center=focusLuma(focusPixels[p]);
+   int gradient=Math.max(Math.abs(center-focusLuma(focusPixels[p+1])),
+       Math.abs(center-focusLuma(focusPixels[p+48])));
+   if (gradient>=14) edges++;
+   if (gradient>=26) strongEdges++;
+  }
+  lowContrastSamples=edges<12 && strongEdges<4 ? lowContrastSamples+1 : 0;
+  highContrastSamples=edges>=26 || strongEdges>=9 ? highContrastSamples+1 : 0;
+  if (!holdingFocus && lowContrastSamples>=3) {
+   holdingFocus=true;
+   repeat();
+  } else if (holdingFocus && highContrastSamples>=2) {
+   resetAdaptiveFocus();
+   repeat();
+  }
+ }
+
+ private int focusLuma(int pixel) {
+  return (77*((pixel>>16)&255)+150*((pixel>>8)&255)+29*(pixel&255))>>8;
+ }
+
  private MeteringRectangle reportedFocusRegion;
  private long lastFocusExposureUpdate;
 
@@ -424,7 +513,7 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
  }
 
  private void followReportedFocus(TotalCaptureResult result) {
-  if (manualExposure || aeLocked || focusLocked || focusDepthMode != 0 || stableAutofocus ||
+  if (manualExposure || aeLocked || focusLocked || focusDepthMode != 0 || stableAutofocus || skyMode || holdingFocus ||
       photoBusy || nativePhotoBusy || zoomAnimating || activeCharacteristics == null) return;
   Integer maxRegions = activeCharacteristics.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AE);
   if (maxRegions == null || maxRegions < 1) return;
@@ -444,13 +533,16 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
   repeat();
  }
 
- void apply(CaptureRequest.Builder b){if(zoomRatioSupported&&android.os.Build.VERSION.SDK_INT>=30){try{b.set(CaptureRequest.CONTROL_ZOOM_RATIO,Math.max(minZoomRatio,Math.min(maxZoom,zoom)));}catch(Exception ignored){}}if(manualExposure&&manualSensorSupported&&isoLimits!=null&&shutterLimits!=null){try{b.set(CaptureRequest.CONTROL_MODE,CaptureRequest.CONTROL_MODE_AUTO);b.set(CaptureRequest.CONTROL_AE_MODE,CaptureRequest.CONTROL_AE_MODE_OFF);b.set(CaptureRequest.SENSOR_SENSITIVITY,Math.max(isoLimits.getLower(),Math.min(isoLimits.getUpper(),manualIso)));b.set(CaptureRequest.SENSOR_EXPOSURE_TIME,Math.max(shutterLimits.getLower(),Math.min(shutterLimits.getUpper(),manualShutterNs)));}catch(Exception ignored){}}if(flashAvailable){if(!manualExposure)b.set(CaptureRequest.CONTROL_AE_MODE,CaptureRequest.CONTROL_AE_MODE_ON);b.set(CaptureRequest.FLASH_MODE,torchOn?CaptureRequest.FLASH_MODE_TORCH:CaptureRequest.FLASH_MODE_OFF);}if(!manualExposure){b.set(CaptureRequest.CONTROL_AE_MODE,CaptureRequest.CONTROL_AE_MODE_ON);b.set(CaptureRequest.CONTROL_AE_LOCK,aeLocked);}if(focusDepthMode!=0){b.set(CaptureRequest.CONTROL_AF_MODE,CaptureRequest.CONTROL_AF_MODE_OFF);b.set(CaptureRequest.LENS_FOCUS_DISTANCE,manualFocusDiopters);}else {int af=focusLocked||stableAutofocus?CaptureRequest.CONTROL_AF_MODE_AUTO:CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO;
+ void apply(CaptureRequest.Builder b){if(zoomRatioSupported&&android.os.Build.VERSION.SDK_INT>=30){try{b.set(CaptureRequest.CONTROL_ZOOM_RATIO,Math.max(minZoomRatio,Math.min(maxZoom,zoom)));}catch(Exception ignored){}}if(manualExposure&&manualSensorSupported&&isoLimits!=null&&shutterLimits!=null){try{b.set(CaptureRequest.CONTROL_MODE,CaptureRequest.CONTROL_MODE_AUTO);b.set(CaptureRequest.CONTROL_AE_MODE,CaptureRequest.CONTROL_AE_MODE_OFF);b.set(CaptureRequest.SENSOR_SENSITIVITY,Math.max(isoLimits.getLower(),Math.min(isoLimits.getUpper(),manualIso)));b.set(CaptureRequest.SENSOR_EXPOSURE_TIME,Math.max(shutterLimits.getLower(),Math.min(shutterLimits.getUpper(),manualShutterNs)));}catch(Exception ignored){}}if(flashAvailable){if(!manualExposure)b.set(CaptureRequest.CONTROL_AE_MODE,CaptureRequest.CONTROL_AE_MODE_ON);b.set(CaptureRequest.FLASH_MODE,torchOn?CaptureRequest.FLASH_MODE_TORCH:CaptureRequest.FLASH_MODE_OFF);}if(!manualExposure){b.set(CaptureRequest.CONTROL_AE_MODE,CaptureRequest.CONTROL_AE_MODE_ON);b.set(CaptureRequest.CONTROL_AE_LOCK,aeLocked);}if(!focusLocked && (holdingFocus || (skyMode && canHoldFocus()))){
+  b.set(CaptureRequest.CONTROL_AF_MODE,CaptureRequest.CONTROL_AF_MODE_OFF);
+  b.set(CaptureRequest.LENS_FOCUS_DISTANCE,skyMode?0f:lastFocusedDistance);
+ }else if(focusDepthMode!=0){b.set(CaptureRequest.CONTROL_AF_MODE,CaptureRequest.CONTROL_AF_MODE_OFF);b.set(CaptureRequest.LENS_FOCUS_DISTANCE,manualFocusDiopters);}else {int af=focusLocked||stableAutofocus?CaptureRequest.CONTROL_AF_MODE_AUTO:CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO;
   try{int[] modes=activeCharacteristics==null?null:activeCharacteristics.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);boolean supported=false;if(modes!=null)for(int m:modes)if(m==af)supported=true;
    if(!supported){af=CaptureRequest.CONTROL_AF_MODE_AUTO;supported=false;if(modes!=null)for(int m:modes)if(m==af)supported=true;if(!supported)af=CaptureRequest.CONTROL_AF_MODE_OFF;}}catch(Exception ignored){}
   b.set(CaptureRequest.CONTROL_AF_MODE,af);}if(focusLocked&&focusArea!=null){try{CameraCharacteristics cc=activeCharacteristics;Integer maxAf=cc.get(CameraCharacteristics.CONTROL_MAX_REGIONS_AF);MeteringRectangle[] area={new MeteringRectangle(focusArea,1000)};if(maxAf!=null&&maxAf>0)b.set(CaptureRequest.CONTROL_AF_REGIONS,area);}catch(Exception ignored){}}
   applyFocusExposure(b);
   try{CameraCharacteristics cc=activeCharacteristics;android.util.Range<Integer>[] rr=cc.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES);if(rr!=null){android.util.Range<Integer> chosen=null;for(android.util.Range<Integer> r:rr){if(r.getLower()<=fps&&r.getUpper()>=fps&&(chosen==null||Math.abs(r.getLower()-fps)+Math.abs(r.getUpper()-fps)<Math.abs(chosen.getLower()-fps)+Math.abs(chosen.getUpper()-fps)))chosen=r;}if(chosen!=null)b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE,chosen);}}catch(Exception ignored){}
-  try{CameraCharacteristics ch=activeCharacteristics;android.util.Range<Integer> range=ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE);if(range!=null&&!manualExposure)b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION,Math.max(range.getLower(),Math.min(range.getUpper(),exposure)));int[] effects=ch.get(CameraCharacteristics.CONTROL_AVAILABLE_EFFECTS);int desired=effect==1?CaptureRequest.CONTROL_EFFECT_MODE_MONO:effect==2?CaptureRequest.CONTROL_EFFECT_MODE_SEPIA:CaptureRequest.CONTROL_EFFECT_MODE_OFF;if(effects!=null)for(int e:effects)if(e==desired)b.set(CaptureRequest.CONTROL_EFFECT_MODE,desired);int[] awb={CaptureRequest.CONTROL_AWB_MODE_AUTO,CaptureRequest.CONTROL_AWB_MODE_DAYLIGHT,CaptureRequest.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT,CaptureRequest.CONTROL_AWB_MODE_INCANDESCENT,CaptureRequest.CONTROL_AWB_MODE_FLUORESCENT};int[] awbSupported=ch.get(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES);if(awbSupported!=null)for(int n:awbSupported)if(n==awb[whiteBalance])b.set(CaptureRequest.CONTROL_AWB_MODE,n);
+  try{CameraCharacteristics ch=activeCharacteristics;android.util.Range<Integer> range=ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE);if(range!=null&&!manualExposure)b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION,Math.max(range.getLower(),Math.min(range.getUpper(),skyExposure(ch,range))));int[] effects=ch.get(CameraCharacteristics.CONTROL_AVAILABLE_EFFECTS);int desired=effect==1?CaptureRequest.CONTROL_EFFECT_MODE_MONO:effect==2?CaptureRequest.CONTROL_EFFECT_MODE_SEPIA:CaptureRequest.CONTROL_EFFECT_MODE_OFF;if(effects!=null)for(int e:effects)if(e==desired)b.set(CaptureRequest.CONTROL_EFFECT_MODE,desired);int[] awb={CaptureRequest.CONTROL_AWB_MODE_AUTO,CaptureRequest.CONTROL_AWB_MODE_DAYLIGHT,CaptureRequest.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT,CaptureRequest.CONTROL_AWB_MODE_INCANDESCENT,CaptureRequest.CONTROL_AWB_MODE_FLUORESCENT};int[] awbSupported=ch.get(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES);if(awbSupported!=null)for(int n:awbSupported)if(n==awb[whiteBalance])b.set(CaptureRequest.CONTROL_AWB_MODE,n);
    boolean detailZoom=zoomDetailBoost&&zoom>=1.8f&&!thermalSaving&&currentIso<1200;int desiredEdge=detailZoom?CaptureRequest.EDGE_MODE_HIGH_QUALITY:sharpnessMode==0?CaptureRequest.EDGE_MODE_OFF:sharpnessMode==1?CaptureRequest.EDGE_MODE_FAST:CaptureRequest.EDGE_MODE_HIGH_QUALITY;int[] edges=ch.get(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES);applyQualityMode(b,CaptureRequest.EDGE_MODE,edges,desiredEdge,CaptureRequest.EDGE_MODE_HIGH_QUALITY,CaptureRequest.EDGE_MODE_FAST);
    int desiredNr=zoomDetailBoost&&zoom>=1.8f&&!thermalSaving?CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY:noiseMode==0?CaptureRequest.NOISE_REDUCTION_MODE_OFF:noiseMode==1?CaptureRequest.NOISE_REDUCTION_MODE_FAST:CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY;int[] nr=ch.get(CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES);applyQualityMode(b,CaptureRequest.NOISE_REDUCTION_MODE,nr,desiredNr,CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY,CaptureRequest.NOISE_REDUCTION_MODE_FAST);}catch(Exception ignored){}
   boolean useEis=eisAvailable&&(stabilizationMode==0||stabilizationMode==2);
@@ -461,7 +553,7 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
    if(!zoomRatioSupported&&a!=null&&zoom>1){int w=(int)(a.width()/zoom),h=(int)(a.height()/zoom);b.set(CaptureRequest.SCALER_CROP_REGION,new android.graphics.Rect(a.centerX()-w/2,a.centerY()-h/2,a.centerX()+w/2,a.centerY()+h/2));}}catch(Exception ignored){}
  }
  void onCameraResult(TotalCaptureResult result){if(Build.VERSION.SDK_INT>=28){try{String physical=result.get(CaptureResult.LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_ID);if(physical!=null&&!physical.isEmpty())activePhysicalLens=physical;}catch(Exception ignored){}}Integer iso=result.get(CaptureResult.SENSOR_SENSITIVITY);if(iso==null)return;currentIso=iso;if(!smartAuto||nightMode||photoBusy||nativePhotoBusy||camera==null||thermalSaving)return;long now=android.os.SystemClock.uptimeMillis();if(now-lastAutoAdjust<3500)return;int nextNoise=iso>=1000?2:1;int nextSharp=iso>=1000?0:1;if(nextNoise!=noiseMode||nextSharp!=sharpnessMode){lastAutoAdjust=now;noiseMode=nextNoise;sharpnessMode=nextSharp;uiHandler.post(()->repeat());}}
- CameraCaptureSession.CaptureCallback sensorMonitor=new CameraCaptureSession.CaptureCallback(){@Override public void onCaptureCompleted(CameraCaptureSession s,CaptureRequest r,TotalCaptureResult result){if(s!=session)return;followReportedFocus(result);onCameraResult(result);}};
+ CameraCaptureSession.CaptureCallback sensorMonitor=new CameraCaptureSession.CaptureCallback(){@Override public void onCaptureCompleted(CameraCaptureSession s,CaptureRequest r,TotalCaptureResult result){if(s!=session)return;rememberFocusedDistance(r,result);followReportedFocus(result);onCameraResult(result);}};
  void repeat(){try{if(camera==null||session==null||previewSurface==null)return;CaptureRequest.Builder b=camera.createCaptureRequest(recording?CameraDevice.TEMPLATE_RECORD:CameraDevice.TEMPLATE_PREVIEW);b.addTarget(previewSurface);if(recording&&recordSurface!=null)b.addTarget(recordSurface);apply(b);session.setRepeatingRequest(b.build(),sensorMonitor,uiHandler);}catch(Exception e){if(torchOn){torchOn=false;updateTorchButton();}message("Controle indisponível: "+e.getClass().getSimpleName());}}
  void configure(boolean video){if(camera==null||!preview.isAvailable())return;try{
   if(session!=null){session.close();session=null;}
