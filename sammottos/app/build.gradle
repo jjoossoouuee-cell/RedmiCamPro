@@ -1,5 +1,30 @@
 plugins { id 'com.android.application' }
-android { namespace 'com.sammottos.oficina'; compileSdk 35
- defaultConfig { applicationId 'com.sammottos.oficina'; minSdk 26; targetSdk 34; versionCode 24; versionName '3.1.0' }
- compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 } }
+android {
+ namespace 'com.sammottos.oficina'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'com.sammottos.oficina'
+  minSdk 26
+  targetSdk 34
+  versionCode 1000 + (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+  versionName '3.2.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+ }
+ signingConfigs {
+  release {
+   if (System.getenv('SIGNING_STORE_FILE')) {
+    storeFile file(System.getenv('SIGNING_STORE_FILE'))
+    storePassword System.getenv('SIGNING_PASSWORD')
+    keyAlias System.getenv('SIGNING_KEY_ALIAS') ?: 'josoe-josoe'
+    keyPassword System.getenv('SIGNING_PASSWORD')
+   }
+  }
+ }
+ buildTypes {
+  release {
+   signingConfig signingConfigs.release
+   minifyEnabled false
+  }
+ }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
 dependencies { }
