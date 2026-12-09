@@ -9,6 +9,8 @@ on:
       - 'sammottos/**'
       - '.github/workflows/sammottos-android.yml'
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,3 +37,17 @@ jobs:
           name: SAM-MOTTOS-3.2.0
           path: sammottos/app/build/outputs/apk/debug/SAM-MOTTOS-3.2.0.apk
           if-no-files-found: error
+
+      - name: Publish public APK download (no GitHub login needed)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/sammottos-reference-ui-12'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="app/build/outputs/apk/debug/SAM-MOTTOS-3.2.0.apk"
+          TAG="sam-mottos-download"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SAM MOTTO'S — Download Android" --notes "Baixe o APK para Android. Atualizações são publicadas neste mesmo endereço." --latest
+          else
+            gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --latest
+          fi
