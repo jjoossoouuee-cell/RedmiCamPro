@@ -1,24 +1,23 @@
-"""Prepare the user-uploaded SAM MOTOS emblem for the Android home screen.
-Keep only the upper SM symbol; remove the checkerboard and the lettering below.
-"""
-from PIL import Image, ImageFilter
-import numpy as np
+"""Extract the original red/chrome SM emblem, excluding checkerboard and wordmark."""
 from pathlib import Path
+from PIL import Image
+import numpy as np
+import cv2
+
 src = Path("app/src/main/assets/sam_motos_logo.png")
 im = Image.open(src).convert("RGB")
 w, h = im.size
-# The original logo has the chrome SAM MOTOS wordmark in its lower quarter.
 im = im.crop((0, 0, w, int(h * 0.725)))
-a = np.asarray(im).astype(np.float32)
-r, g, b = a[:,:,0], a[:,:,1], a[:,:,2]
-# The source image's visible checkerboard consists of neutral light-grey/white squares.
-neutral = (np.maximum.reduce([r,g,b])-np.minimum.reduce([r,g,b])) < 6
-checker = neutral & (((r > 205) & (r < 235)) | (r > 246))
-# Transparent checkerboard; preserve red paint, black outlines and chrome gradients.
-alpha = np.where(checker, 0, 255).astype(np.uint8)
-rgba = np.dstack([a.astype(np.uint8), alpha])
-out = Image.fromarray(rgba, "RGBA")
-# Scale down for fast Android WebView loading.
-out.thumbnail((640, 480), Image.Resampling.LANCZOS)
-out.save(src, "PNG", optimize=True)
-print("Prepared official SM emblem:", out.size, src.stat().st_size, "bytes")
+pixels = np.asarray(im)
+# Trace the continuous dark outline of the official SM emblem. This avoids
+# deleting silver highlights, unlike a plain white/gray color key.
+outline = (np.min(pixels, axis=2) < 180).astype(np.uint8) * 255
+contours, _ = cv2.findContours(outline, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+alpha = np.zeros(outline.shape, dtype=np.uint8)
+for contour in contours:
+    if cv2.contourArea(contour) > 700:
+        cv2.drawContours(alpha, [contour], -1, 255, -1)
+result = Image.fromarray(np.dstack((pixels, alpha)), "RGBA")
+result.thumbnail((640, 480), Image.Resampling.LANCZOS)
+result.save(src, "PNG", optimize=True)
+print("Official SM emblem ready:", result.size, src.stat().st_size, "bytes")
