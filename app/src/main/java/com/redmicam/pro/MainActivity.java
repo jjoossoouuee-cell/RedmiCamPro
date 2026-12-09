@@ -187,9 +187,75 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
  }
  void captureNativePhoto(){if(recording||photoBusy||nativePhotoBusy||camera==null||session==null||photoReader==null){message("Foto nativa indisponível durante vídeo/HDR");return;}nativePhotoBusy=true;try{photoReader.setOnImageAvailableListener(reader->{Image image=null;try{image=reader.acquireLatestImage();if(image==null)return;java.nio.ByteBuffer buffer=image.getPlanes()[0].getBuffer();byte[] jpeg=new byte[buffer.remaining()];buffer.get(jpeg);new Thread(()->saveNativeJpeg(jpeg)).start();}catch(Exception e){message("Falha ao ler JPEG: "+e.getMessage());}finally{if(image!=null)image.close();nativePhotoBusy=false;}},uiHandler);CaptureRequest.Builder request=camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);request.addTarget(photoReader.getSurface());apply(request);request.set(CaptureRequest.JPEG_ORIENTATION,photoJpegOrientation());request.set(CaptureRequest.JPEG_QUALITY,(byte)98);try{int[] corrections=activeCharacteristics.get(CameraCharacteristics.DISTORTION_CORRECTION_AVAILABLE_MODES);if(corrections!=null)for(int mode:corrections)if(mode==CaptureRequest.DISTORTION_CORRECTION_MODE_HIGH_QUALITY){request.set(CaptureRequest.DISTORTION_CORRECTION_MODE,mode);break;}}catch(Exception ignored){}session.capture(request.build(),new CameraCaptureSession.CaptureCallback(){@Override public void onCaptureFailed(CameraCaptureSession s,CaptureRequest r,CaptureFailure failure){nativePhotoBusy=false;message("Captura JPEG não suportada");}},uiHandler);}catch(Exception e){nativePhotoBusy=false;message("Falha na foto nativa: "+e.getMessage());}}
  void saveNativeJpeg(byte[] jpeg){Uri uri=null;try{ContentValues values=new ContentValues();values.put(MediaStore.Images.Media.DISPLAY_NAME,"RedmiCam_Nativa_"+System.currentTimeMillis()+".jpg");values.put(MediaStore.Images.Media.MIME_TYPE,"image/jpeg");values.put(MediaStore.Images.Media.RELATIVE_PATH,Environment.DIRECTORY_PICTURES+"/RedmiCamPro");values.put(MediaStore.Images.Media.IS_PENDING,1);ContentResolver resolver=getContentResolver();uri=resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);if(uri==null)throw new Exception("Galeria indisponível");try(OutputStream stream=resolver.openOutputStream(uri)){if(stream==null)throw new Exception("Falha de escrita");stream.write(jpeg);}values.clear();values.put(MediaStore.Images.Media.IS_PENDING,0);resolver.update(uri,values,null,null);message("Foto nativa salva · "+(photoSize==null?"JPEG":photoSize.getWidth()+"×"+photoSize.getHeight()));}catch(Exception e){if(uri!=null)getContentResolver().delete(uri,null,null);message("Erro ao salvar JPEG: "+e.getMessage());}}
- void captureComputationalPhoto(){if(recording||photoBusy||camera==null||session==null||!preview.isAvailable()){message("Pare o vídeo para fotografar");return;}photoBusy=true;final int generation=++captureGeneration;final int originalExposure=exposure;final android.util.Range<Integer> range=activeCharacteristics.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE);final int step=range==null?0:Math.max(1,Math.min(3,range.getUpper()));final ArrayList<android.graphics.Bitmap> frames=new ArrayList<>();message("HDR+ · capturando 3 exposições");
-   final int[] offsets={-step,0,step};Runnable[] next=new Runnable[1];final int[] index={0};next[0]=()->{if(generation!=captureGeneration||camera==null||!preview.isAvailable()){exposure=originalExposure;photoBusy=false;for(android.graphics.Bitmap b:frames)b.recycle();return;}if(index[0]>=offsets.length){exposure=originalExposure;repeat();new Thread(()->{try{android.graphics.Bitmap result=mergeHdr(frames);for(android.graphics.Bitmap b:frames)if(b!=result)b.recycle();if(result==null)throw new Exception("Sem quadros");android.graphics.Bitmap enhanced=GPUPhotoProcessor.process(result,Math.min(result.getWidth()*2,4096),Math.min(result.getHeight()*2,4096));if(enhanced!=result)result.recycle();Bitmap finalPhoto=enhanceLandscapePhoto(enhanced);savePhoto(finalPhoto);if(finalPhoto!=enhanced)finalPhoto.recycle();enhanced.recycle();}catch(Exception e){message("Falha HDR: "+e.getMessage());}finally{runOnUiThread(()->photoBusy=false);}}).start();return;}exposure=range==null?originalExposure:Math.max(range.getLower(),Math.min(range.getUpper(),originalExposure+offsets[index[0]]));repeat();uiHandler.postDelayed(()->{try{android.graphics.Bitmap b=preview.getBitmap(Math.min(preview.getWidth(),1920),Math.min(preview.getHeight(),1080));if(b!=null)frames.add(b);}catch(Exception ignored){}index[0]++;next[0].run();},220);};next[0].run();}
- android.graphics.Bitmap mergeHdr(ArrayList<android.graphics.Bitmap> frames){if(frames.isEmpty())return null;android.graphics.Bitmap base=frames.get(frames.size()/2);if(frames.size()<3)return base;int w=base.getWidth(),h=base.getHeight();android.graphics.Bitmap out=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);int[] a=new int[w],b=new int[w],c=new int[w],o=new int[w];for(int y=0;y<h;y++){frames.get(0).getPixels(a,0,w,0,y,w,1);base.getPixels(b,0,w,0,y,w,1);frames.get(2).getPixels(c,0,w,0,y,w,1);for(int x=0;x<w;x++){int p=b[x],q=a[x],r=c[x];int l=((p>>16)&255)*3/10+((p>>8)&255)*6/10+(p&255)/10;int other=l>180?q:l<75?r:p;int weight=l>210?Math.min(100,(l-210)*2):l<45?Math.min(100,(45-l)*2):0;int difference=Math.abs(((other>>16)&255)-((p>>16)&255))+Math.abs(((other>>8)&255)-((p>>8)&255))+Math.abs((other&255)-(p&255));if(difference>125)weight=0;int red=(((p>>16)&255)*(256-weight)+((other>>16)&255)*weight)>>8;int green=(((p>>8)&255)*(256-weight)+((other>>8)&255)*weight)>>8;int blue=((p&255)*(256-weight)+(other&255)*weight)>>8;o[x]=0xff000000|(red<<16)|(green<<8)|blue;}out.setPixels(o,0,w,0,y,w,1);}return out;}
+ void captureComputationalPhoto(){if(recording||photoBusy||nativePhotoBusy||camera==null||session==null||!preview.isAvailable()){message("Encerre a gravação ou aguarde a foto atual");return;}photoBusy=true;final int generation=++captureGeneration;final int originalExposure=exposure;final android.util.Range<Integer> range=activeCharacteristics.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE);final android.util.Rational evStep=activeCharacteristics.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP);final int step=range==null||evStep==null||evStep.floatValue()<=0?0:Math.max(1,Math.round(1f/evStep.floatValue()));final ArrayList<android.graphics.Bitmap> frames=new ArrayList<>();message("HDR+ · capturando 3 exposições");
+   final int[] offsets={-step,0,step};Runnable[] next=new Runnable[1];final int[] index={0};next[0]=()->{if(generation!=captureGeneration||camera==null||!preview.isAvailable()){exposure=originalExposure;photoBusy=false;for(android.graphics.Bitmap b:frames)b.recycle();return;}if(index[0]>=offsets.length){exposure=originalExposure;repeat();new Thread(()->{try{Bitmap result=null, finalPhoto=null;try{result=mergeHdr(frames);if(result==null)throw new Exception("Sem quadros");finalPhoto=enhanceLandscapePhoto(result);savePhoto(finalPhoto);}finally{if(finalPhoto!=null&&finalPhoto!=result)finalPhoto.recycle();if(result!=null&&!frames.contains(result))result.recycle();for(Bitmap f:frames)f.recycle();}}catch(Exception e){message("Falha HDR: "+e.getMessage());}finally{runOnUiThread(()->photoBusy=false);}}).start();return;}exposure=range==null?originalExposure:Math.max(range.getLower(),Math.min(range.getUpper(),originalExposure+offsets[index[0]]));repeat();uiHandler.postDelayed(()->{try{android.graphics.Bitmap b=preview.getBitmap(Math.min(preview.getWidth(),1920),Math.min(preview.getHeight(),1080));if(b!=null)frames.add(b);}catch(Exception ignored){}index[0]++;next[0].run();},220);};next[0].run();}
+ Bitmap mergeHdr(ArrayList<Bitmap> frames) {
+  if (frames.isEmpty()) return null;
+  Bitmap base=frames.get(frames.size()/2);
+  if (frames.size()<3) return base;
+  int w=base.getWidth(), h=base.getHeight();
+  for(Bitmap frame:frames) if(frame.getWidth()!=w||frame.getHeight()!=h) return base;
+  int[] normal=new int[w*h], dark=new int[w*h], bright=new int[w*h];
+  base.getPixels(normal,0,w,0,0,w,h);
+  frames.get(0).getPixels(dark,0,w,0,0,w,h);
+  frames.get(2).getPixels(bright,0,w,0,0,w,h);
+  int[] darkShift=alignHdrFrame(normal,dark,w,h), brightShift=alignHdrFrame(normal,bright,w,h);
+  Bitmap output=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+  int[] row=new int[w];
+  for(int y=0;y<h;y++){
+   for(int x=0;x<w;x++){
+    int i=y*w+x, p=normal[i], luma=focusLuma(p);
+    int detail=0;
+    if(x>0&&x<w-1&&y>0&&y<h-1){
+     int blur=(focusLuma(normal[i-1])+focusLuma(normal[i+1])+focusLuma(normal[i-w])+focusLuma(normal[i+w]))/4;
+     int edge=luma-blur;
+     if(Math.abs(edge)>=4 && luma>30 && luma<240) detail=Math.max(-5,Math.min(5,edge/5));
+    }
+    int[] alternate=luma>195?dark:bright;
+    int[] shift=luma>195?darkShift:brightShift;
+    int weight=luma>195?Math.min(105,(luma-195)*2):Math.min(80,Math.max(0,(62-luma)*2));
+    int sx=x+shift[0], sy=y+shift[1];
+    if(weight>0&&shift[2]!=0&&sx>0&&sx<w-1&&sy>0&&sy<h-1&&x>0&&x<w-1&&y>0&&y<h-1){
+     int j=sy*w+sx, q=alternate[j], altLuma=focusLuma(q);
+     int localEdge=hdrGradient(normal,i,w), altEdge=hdrGradient(alternate,j,w);
+     if(Math.abs(localEdge-altEdge)<24&&Math.abs(luma-altLuma)<95&&
+        (luma>195?altLuma<luma:altLuma>luma)){
+      p=0xff000000|(hdrChannel(p,q,16,weight,0)<<16)|(hdrChannel(p,q,8,weight,0)<<8)|hdrChannel(p,q,0,weight,0);
+     }
+    }
+    row[x]=0xff000000|(hdrChannel(p,p,16,0,detail)<<16)|(hdrChannel(p,p,8,0,detail)<<8)|hdrChannel(p,p,0,0,detail);
+   }
+   output.setPixels(row,0,w,0,y,w,1);
+  }
+  return output;
+ }
+
+ private int hdrChannel(int base,int other,int shift,int weight,int detail){
+  int value=((((base>>shift)&255)*(256-weight)+((other>>shift)&255)*weight)>>8)+detail;
+  return Math.max(0,Math.min(255,value));
+ }
+
+ private int hdrGradient(int[] frame,int i,int w){
+  return Math.abs(focusLuma(frame[i+1])-focusLuma(frame[i-1]))+
+      Math.abs(focusLuma(frame[i+w])-focusLuma(frame[i-w]));
+ }
+
+ private int[] alignHdrFrame(int[] reference,int[] frame,int w,int h){
+  int best=Integer.MAX_VALUE,bestX=0,bestY=0, samples=0;
+  for(int dy=-12;dy<=12;dy+=3) for(int dx=-12;dx<=12;dx+=3){
+   int error=0,count=0;
+   for(int y=15;y<h-15;y+=19) for(int x=15;x<w-15;x+=19){
+    int i=y*w+x,g=hdrGradient(reference,i,w);
+    if(g<12)continue;
+    error+=Math.min(64,Math.abs(g-hdrGradient(frame,i+dy*w+dx,w)));
+    count++;
+   }
+   if(count<12)continue;
+   int score=error*16/count+Math.abs(dx)+Math.abs(dy);
+   if(score<best){best=score;bestX=dx;bestY=dy;samples=count;}
+  }
+  return new int[]{bestX,bestY,samples>=12&&best<360?1:0};
+ }
  void showPhotoEnhancement(){
   String[] modes={"Desligado · imagem original","Paisagem natural · cores e contraste suaves","Paisagem vívida · cores e contraste intensos"};
   new android.app.AlertDialog.Builder(this).setTitle("Embelezador de paisagens · fotos HDR+")
