@@ -1,7 +1,12 @@
 name: Compilar APK Android
 on:
   push:
-    branches: [main]
+    branches: [main, feature/sammottos-reference-ui-12]
+    paths:
+      - 'app/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
 jobs:
   build:
