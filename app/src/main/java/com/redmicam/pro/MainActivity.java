@@ -167,8 +167,32 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
  void captureComputationalPhoto(){if(recording||photoBusy||camera==null||session==null||!preview.isAvailable()){message("Pare o vídeo para fotografar");return;}photoBusy=true;final int generation=++captureGeneration;final int originalExposure=exposure;final android.util.Range<Integer> range=activeCharacteristics.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_RANGE);final int step=range==null?0:Math.max(1,Math.min(3,range.getUpper()));final ArrayList<android.graphics.Bitmap> frames=new ArrayList<>();message("HDR+ · capturando 3 exposições");
    final int[] offsets={-step,0,step};Runnable[] next=new Runnable[1];final int[] index={0};next[0]=()->{if(generation!=captureGeneration||camera==null||!preview.isAvailable()){exposure=originalExposure;photoBusy=false;for(android.graphics.Bitmap b:frames)b.recycle();return;}if(index[0]>=offsets.length){exposure=originalExposure;repeat();new Thread(()->{try{android.graphics.Bitmap result=mergeHdr(frames);for(android.graphics.Bitmap b:frames)if(b!=result)b.recycle();if(result==null)throw new Exception("Sem quadros");android.graphics.Bitmap enhanced=GPUPhotoProcessor.process(result,Math.min(result.getWidth()*2,4096),Math.min(result.getHeight()*2,4096));if(enhanced!=result)result.recycle();Bitmap finalPhoto=enhanceLandscapePhoto(enhanced);savePhoto(finalPhoto);if(finalPhoto!=enhanced)finalPhoto.recycle();enhanced.recycle();}catch(Exception e){message("Falha HDR: "+e.getMessage());}finally{runOnUiThread(()->photoBusy=false);}}).start();return;}exposure=range==null?originalExposure:Math.max(range.getLower(),Math.min(range.getUpper(),originalExposure+offsets[index[0]]));repeat();uiHandler.postDelayed(()->{try{android.graphics.Bitmap b=preview.getBitmap(Math.min(preview.getWidth(),1920),Math.min(preview.getHeight(),1080));if(b!=null)frames.add(b);}catch(Exception ignored){}index[0]++;next[0].run();},220);};next[0].run();}
  android.graphics.Bitmap mergeHdr(ArrayList<android.graphics.Bitmap> frames){if(frames.isEmpty())return null;android.graphics.Bitmap base=frames.get(frames.size()/2);if(frames.size()<3)return base;int w=base.getWidth(),h=base.getHeight();android.graphics.Bitmap out=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);int[] a=new int[w],b=new int[w],c=new int[w],o=new int[w];for(int y=0;y<h;y++){frames.get(0).getPixels(a,0,w,0,y,w,1);base.getPixels(b,0,w,0,y,w,1);frames.get(2).getPixels(c,0,w,0,y,w,1);for(int x=0;x<w;x++){int p=b[x],q=a[x],r=c[x];int l=((p>>16)&255)*3/10+((p>>8)&255)*6/10+(p&255)/10;int other=l>180?q:l<75?r:p;int weight=l>210?Math.min(100,(l-210)*2):l<45?Math.min(100,(45-l)*2):0;int difference=Math.abs(((other>>16)&255)-((p>>16)&255))+Math.abs(((other>>8)&255)-((p>>8)&255))+Math.abs((other&255)-(p&255));if(difference>125)weight=0;int red=(((p>>16)&255)*(256-weight)+((other>>16)&255)*weight)>>8;int green=(((p>>8)&255)*(256-weight)+((other>>8)&255)*weight)>>8;int blue=((p&255)*(256-weight)+(other&255)*weight)>>8;o[x]=0xff000000|(red<<16)|(green<<8)|blue;}out.setPixels(o,0,w,0,y,w,1);}return out;}
- void showPhotoEnhancement(){
-  String[] modes={"Desligado · imagem original","Paisagem natural · cores e contraste suaves","Paisagem vívida · cores e contraste intensos"};
+void showGreenEnhancement(){
+ String[] choices={"Desligado","Verde natural · +13% vegetação","Verde vivo · +30% vegetação"};
+ int selected=photoEnhanceMode==3?1:photoEnhanceMode==4?2:0;
+ new android.app.AlertDialog.Builder(this).setTitle("Natureza · embelezador verde")
+  .setMessage("Realça seletivamente folhas, grama e paisagens nas fotos HDR+ salvas, sem saturar igualmente o céu e a pele. Não altera vídeos nem a foto JPEG nativa.")
+  .setSingleChoiceItems(choices,selected,(d,n)->{photoEnhanceMode=n==0?0:n==1?3:4;savePreferences();d.dismiss();message("Natureza: "+choices[n]);})
+  .setNegativeButton("Fechar",null).show();
+}
+void showNightPhotoPresets(){
+ String[] choices={"Automático · voltar ao sensor","Céu e estrelas · ISO 800, até 2 s","Nuvens noturnas · ISO 400, até 1/4 s","Céu escuro · exposição -1 EV"};
+ new android.app.AlertDialog.Builder(this).setTitle("Noite Pro · fotografia")
+  .setMessage("Use tripé ou apoio firme. A exposição longa depende dos limites reais da Camera2 e funciona melhor na foto JPEG nativa. Para fotos HDR+, prefira o modo automático. Não altera o brilho da tela.")
+  .setItems(choices,(d,n)->{
+   if(recording){message("Pare a gravação antes de alterar Noite Pro");return;}
+   if(n==0){manualExposure=false;smartAuto=true;exposure=0;repeat();savePreferences();message("Exposição automática ativada");return;}
+   if(n==3){manualExposure=false;exposure=-1;repeat();savePreferences();message("Céu escuro · -1 EV");return;}
+   if(!manualSensorSupported||isoLimits==null||shutterLimits==null){message("Sensor sem controle manual de exposição Camera2");return;}
+   long desired=n==1?2000000000L:250000000L;
+   manualIso=Math.max(isoLimits.getLower(),Math.min(isoLimits.getUpper(),n==1?800:400));
+   manualShutterNs=Math.max(shutterLimits.getLower(),Math.min(shutterLimits.getUpper(),desired));
+   manualExposure=true;smartAuto=false;torchOn=false;repeat();savePreferences();
+   message("Noite Pro · ISO "+manualIso+" · "+String.format(java.util.Locale.US,"%.2f",manualShutterNs/1e9)+" s · apoie o celular");
+  }).setNegativeButton("Cancelar",null).show();
+}
+  void showPhotoEnhancement(){
+  String[] modes={"Desligado · imagem original","Paisagem natural · cores e contraste suaves","Paisagem vívida · cores e contraste intensos","Verde natural · vegetação equilibrada","Verde vivo · vegetação destacada"};
   new android.app.AlertDialog.Builder(this).setTitle("Embelezador de paisagens · fotos HDR+")
    .setSingleChoiceItems(modes,photoEnhanceMode,(d,n)->{photoEnhanceMode=n;d.dismiss();Toast.makeText(this,"Paisagem: "+modes[n]+". Aplicado às fotos HDR+.",Toast.LENGTH_LONG).show();})
    .setMessage("Realça paisagens nas fotos HDR+ salvas. Não altera o foco nem aplica filtro ao vídeo.")
@@ -179,14 +203,15 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
   int w=source.getWidth(),h=source.getHeight();
   Bitmap result=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
   int[] pixels=new int[w];
-  float saturation=photoEnhanceMode==1?1.10f:1.22f;
-  float contrast=photoEnhanceMode==1?1.035f:1.075f;
+  float saturation=photoEnhanceMode==1?1.10f:photoEnhanceMode==2?1.22f:1f;
+  float contrast=photoEnhanceMode==1?1.035f:photoEnhanceMode==2?1.075f:1.025f;
   float[] hsv=new float[3];
   for(int y=0;y<h;y++){
    source.getPixels(pixels,0,w,0,y,w,1);
    for(int x=0;x<w;x++){
     int color=pixels[x];Color.colorToHSV(color,hsv);
-    hsv[1]=Math.min(1f,hsv[1]*saturation);
+    float greenBoost=(photoEnhanceMode>=3 && hsv[0]>=65f && hsv[0]<=175f && hsv[1]>.13f)?(photoEnhanceMode==3?1.13f:1.30f):1f;
+    hsv[1]=Math.min(1f,hsv[1]*saturation*greenBoost);
     int adjusted=Color.HSVToColor(Color.alpha(color),hsv);
     int r=Math.max(0,Math.min(255,Math.round((Color.red(adjusted)-128)*contrast+128)));
     int g=Math.max(0,Math.min(255,Math.round((Color.green(adjusted)-128)*contrast+128)));
@@ -272,14 +297,14 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
   void showVideoPro(){String[] names={"Cinemático · cores naturais e 30 FPS","Movimento · priorizar 60 FPS quando disponível","Noturno · 30 FPS e ruído reduzido","Máxima qualidade · 30 FPS e bitrate alto"};new android.app.AlertDialog.Builder(this).setTitle("Vídeo Pro · otimização de gravação").setItems(names,(dialog,choice)->{if(recording){Toast.makeText(this,"Pare a gravação para mudar o perfil",Toast.LENGTH_LONG).show();return;}effect=0;manualExposure=false;aeLocked=false;whiteBalance=0;switch(choice){case 0:fps=30;colorProfile=2;sharpnessMode=0;noiseMode=2;bitrate=20000000;stabilizationMode=0;break;case 1:fps=fps60Available?60:30;colorProfile=0;sharpnessMode=1;noiseMode=1;bitrate=20000000;stabilizationMode=0;break;case 2:fps=30;colorProfile=2;sharpnessMode=0;noiseMode=2;bitrate=16000000;stabilizationMode=0;break;default:fps=30;colorProfile=0;sharpnessMode=1;noiseMode=2;bitrate=26000000;stabilizationMode=0;break;}updateQualityLabel();repeat();Toast.makeText(this,names[choice]+(choice==1&&!fps60Available?" · usando 30 FPS":""),Toast.LENGTH_LONG).show();}).setNegativeButton("Fechar",null).show();}
   void showSettings(){
   String eisState=stabilizationLabel();
-  String[] options={"QUALIDADE  · "+bitrate/1000000+" Mbps","ESTABILIZAÇÃO  · "+eisState,"RESOLUÇÃO  · "+size.getWidth()+"×"+size.getHeight(),"FPS  · "+fps,"FOCO E EXPOSIÇÃO","BALANÇO DE BRANCO","REDUÇÃO DE RUÍDO","NITIDEZ","PERFIL DE COR","GRADE 3×3","DESEMPENHO","EXPOSIÇÃO  · "+exposure,"COR  · "+(effect==0?"Natural":effect==1?"Mono":"Sépia"),"SUAVIZAÇÃO  · redução de ruído","ZOOM  · até "+String.format(java.util.Locale.US,"%.1f×",maxZoom),"SALVAMENTO E FORMATO","DIAGNÓSTICO DO SENSOR","FOTO NATIVA · RESOLUÇÃO MÁXIMA","SMART CAMERA · AUTO ISO","ISO PRO · EXPOSIÇÃO MANUAL","ZOOM DETAIL · QUALIDADE","AI STUDIO · APRIMORAR FOTO","VÍDEO PRO · PERFIS DE GRAVAÇÃO","EMBELEZADOR DE PAISAGEM · FOTO HDR+","ESTABILIZAÇÃO SOFTWARE · VÍDEO"};
-  String[] titles={"Qualidade","Estab. nativa","Resolução","FPS","Foco e exposição","Balanço branco","Ruído","Nitidez","Perfis de cor","Grade 3×3","Desempenho","Exposição","Efeitos de cor","Suavização","Zoom","Arquivos","Sensor","Foto nativa","Smart Camera","ISO Pro","Zoom Detail","AI Studio","Vídeo Pro","Paisagem HDR+","Estab. inteligente"};
-  String[] symbols={"◆","▣","▥","◷","◎","☀","≋","✦","◈","▦","⚡","◐","◉","≈","⊕","▤","⌁","▣","✧","◴","⌕","✦","▶","❀","◈"};
-  int[] accents={0xff4ecdc4,0xff67b7ff,0xffe7b35d,0xff9e8cff,0xffffb86c,0xffffce73,0xff8cc9d8,0xffef9cb4,0xffa99cff,0xff74d6ba,0xfff7a75b,0xffffcb75,0xffcba5ff,0xff7bcfd8,0xff76baff,0xff90a7ff,0xff75cdd1,0xfff5b774,0xff6dd5ac,0xffa4a0ff,0xff74c4ff,0xfff69bbf,0xffff9d78,0xff86dca4,0xff75c9ff};
+  String[] options={"QUALIDADE  · "+bitrate/1000000+" Mbps","ESTABILIZAÇÃO  · "+eisState,"RESOLUÇÃO  · "+size.getWidth()+"×"+size.getHeight(),"FPS  · "+fps,"FOCO E EXPOSIÇÃO","BALANÇO DE BRANCO","REDUÇÃO DE RUÍDO","NITIDEZ","PERFIL DE COR","GRADE 3×3","DESEMPENHO","EXPOSIÇÃO  · "+exposure,"COR  · "+(effect==0?"Natural":effect==1?"Mono":"Sépia"),"SUAVIZAÇÃO  · redução de ruído","ZOOM  · até "+String.format(java.util.Locale.US,"%.1f×",maxZoom),"SALVAMENTO E FORMATO","DIAGNÓSTICO DO SENSOR","FOTO NATIVA · RESOLUÇÃO MÁXIMA","SMART CAMERA · AUTO ISO","ISO PRO · EXPOSIÇÃO MANUAL","ZOOM DETAIL · QUALIDADE","AI STUDIO · APRIMORAR FOTO","VÍDEO PRO · PERFIS DE GRAVAÇÃO","EMBELEZADOR DE PAISAGEM · FOTO HDR+","ESTABILIZAÇÃO SOFTWARE · VÍDEO","NOITE PRO · CÉU E NUVENS","VERDE VIVO · NATUREZA"};
+  String[] titles={"Qualidade","Estab. nativa","Resolução","FPS","Foco e exposição","Balanço branco","Ruído","Nitidez","Perfis de cor","Grade 3×3","Desempenho","Exposição","Efeitos de cor","Suavização","Zoom","Arquivos","Sensor","Foto nativa","Smart Camera","ISO Pro","Zoom Detail","AI Studio","Vídeo Pro","Paisagem HDR+","Estab. inteligente","Noite Pro","Verde Vivo"};
+  String[] symbols={"◆","▣","▥","◷","◎","☀","≋","✦","◈","▦","⚡","◐","◉","≈","⊕","▤","⌁","▣","✧","◴","⌕","✦","▶","❀","◈","☾","❀"};
+  int[] accents={0xff4ecdc4,0xff67b7ff,0xffe7b35d,0xff9e8cff,0xffffb86c,0xffffce73,0xff8cc9d8,0xffef9cb4,0xffa99cff,0xff74d6ba,0xfff7a75b,0xffffcb75,0xffcba5ff,0xff7bcfd8,0xff76baff,0xff90a7ff,0xff75cdd1,0xfff5b774,0xff6dd5ac,0xffa4a0ff,0xff74c4ff,0xfff69bbf,0xffff9d78,0xff86dca4,0xff75c9ff,0xffb8b2ff,0xff70e3a2};
   LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(dp(14),dp(12),dp(14),dp(12));panel.setBackgroundColor(0xff0d1523);
   TextView heading=new TextView(this);heading.setText("REDMICAM  /  CONTROLES");heading.setTextColor(0xffeaf4ff);heading.setTypeface(null,Typeface.BOLD);heading.setTextSize(18);heading.setPadding(dp(6),dp(4),0,dp(6));panel.addView(heading);
   TextView subtitle=new TextView(this);subtitle.setText("Toque para configurar • ajustes organizados por categoria");subtitle.setTextColor(0xff91a8c0);subtitle.setTextSize(12);subtitle.setPadding(dp(6),0,0,dp(12));panel.addView(subtitle);
-  int[] starts={0,4,10,17,21},ends={4,10,17,21,25};String[] groups={"CAPTURA","IMAGEM E COR","AJUSTES E SISTEMA","RECURSOS PRO","MODOS INTELIGENTES"};
+  int[] starts={0,4,10,17,21},ends={4,10,17,21,27};String[] groups={"CAPTURA","IMAGEM E COR","AJUSTES E SISTEMA","RECURSOS PRO","MODOS INTELIGENTES"};
   for(int group=0;group<groups.length;group++){
    TextView section=new TextView(this);section.setText(groups[group]);section.setTextColor(0xff66cfc9);section.setTypeface(null,Typeface.BOLD);section.setTextSize(11);section.setLetterSpacing(0.14f);section.setPadding(dp(6),dp(14),0,dp(8));panel.addView(section);
    for(int idx=starts[group];idx<ends[group];idx+=2){
@@ -314,7 +339,7 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
     else if(which==12)new android.app.AlertDialog.Builder(this).setTitle("Cor do vídeo").setSingleChoiceItems(new String[]{"Natural","Preto e branco","Sépia"},effect,(dialog,n)->{effect=n;repeat();dialog.dismiss();}).setNegativeButton("Cancelar",null).show();
     else if(which==13)showDetail();
     else if(which==14)message("Zoom digital máximo: "+maxZoom+"×; acima de 2× perde nitidez");
-    else if(which==15)new android.app.AlertDialog.Builder(this).setMessage("Vídeos em MP4/H.264, FPS selecionável, salvos na Galeria em Movies/RedmiCamPro. EIS depende do suporte Camera2 do aparelho.").setPositiveButton("OK",null).show();else if(which==16)showCameraDiagnostics();else if(which==17)captureNativePhoto();else if(which==18)showSmartAuto();else if(which==19)showIsoPro();else if(which==20)showZoomQuality();else if(which==21)openAiStudio();else if(which==22)showVideoPro();else if(which==23)showPhotoEnhancement();else if(which==24)showSoftwareStabilization();
+    else if(which==15)new android.app.AlertDialog.Builder(this).setMessage("Vídeos em MP4/H.264, FPS selecionável, salvos na Galeria em Movies/RedmiCamPro. EIS depende do suporte Camera2 do aparelho.").setPositiveButton("OK",null).show();else if(which==16)showCameraDiagnostics();else if(which==17)captureNativePhoto();else if(which==18)showSmartAuto();else if(which==19)showIsoPro();else if(which==20)showZoomQuality();else if(which==21)openAiStudio();else if(which==22)showVideoPro();else if(which==23)showPhotoEnhancement();else if(which==24)showSoftwareStabilization();else if(which==25)showNightPhotoPresets();else if(which==26)showGreenEnhancement();
  }
  android.graphics.drawable.GradientDrawable makeCircle(int color){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(100);return d;}
  void showExposure(){final int[] values={-3,-2,-1,0,1,2,3};String[] names={"-3","-2","-1","0","+1","+2","+3"};new android.app.AlertDialog.Builder(this).setTitle("Compensação de exposição").setSingleChoiceItems(names,exposure+3,(dialog,n)->{exposure=values[n];repeat();dialog.dismiss();}).setNegativeButton("Cancelar",null).show();}
