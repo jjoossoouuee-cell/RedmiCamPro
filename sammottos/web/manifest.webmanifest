@@ -1,0 +1,18 @@
+{
+  "name": "SAM MOTTO'S — Mecânica de Motos",
+  "short_name": "SAM MOTTO'S",
+  "description": "Orçamentos, resgate, serviços e peças em Maringá",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060608",
+  "theme_color": "#060608",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
