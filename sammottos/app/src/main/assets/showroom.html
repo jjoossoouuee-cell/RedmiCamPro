@@ -253,6 +253,20 @@ option{background:#161719;color:#fff}
 .mark .brand{font-family:Arial,Roboto,sans-serif;font-weight:1000;font-size:27px;font-style:italic;letter-spacing:-1.4px;line-height:1.05;color:#c6c8cc;background:linear-gradient(180deg,#fff 3%,#cfd0d4 25%,#66676d 48%,#f4f4f6 60%,#8b8c91 78%,#fefefe 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(2px 3px 0 #070708)}
 .mark .brand em{font-style:inherit;color:inherit;-webkit-text-fill-color:transparent}
 .mark .tagline{margin-top:4px}
+
+/* SAM MOTTO'S 3.2.0 — Android status/gesture bar layout fix */
+#header{height:92px;padding-top:32px;box-sizing:border-box}
+#header .head-button{top:39px!important;width:44px;height:44px;display:grid;place-items:center}
+#header .head-button.left{left:12px}
+#header .head-button.right{right:12px}
+#header .head-title{font-size:19px;line-height:24px;filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 3px #fff4)}
+#nav{height:96px;padding-bottom:27px;box-sizing:border-box;min-height:96px}
+#nav button{padding-top:5px;justify-content:center}
+#nav button.active:after{bottom:1px}
+#content{padding-bottom:32px;scroll-padding-bottom:32px}
+.home-page{padding-bottom:16px}
+.mark .gear img{filter:brightness(1.42) contrast(1.07) drop-shadow(0 2px 8px #ed081a66)}
+.mark .brand{color:#f5f5f7;background:linear-gradient(180deg,#ffffff 0%,#f3f4f7 25%,#b7bac3 43%,#fff 61%,#d4d6dc 79%,#f7f8fb 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(1px 2px 1px #000) drop-shadow(0 0 4px #ffffff55)}
 </style></head>
 <body><div id="app"><header id="header"></header><main id="content" role="main"></main><nav id="nav"></nav></div><aside id="drawer" class="drawer" onclick="closeDrawer()"><div class="drawer-pane" onclick="event.stopPropagation()"><div class="caps">SAM MOTTO'S • MENU</div><div class="accentline"></div><div id="drawer-links"></div></div></aside>
 <script>
