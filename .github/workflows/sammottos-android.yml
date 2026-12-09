@@ -4,7 +4,13 @@ on:
     paths:
       - 'sammottos/**'
       - '.github/workflows/sammottos-android.yml'
+  pull_request:
+    paths:
+      - 'sammottos/**'
+      - '.github/workflows/sammottos-android.yml'
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,9 +26,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - run: gradle :app:assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/SAM-MOTTOS-VISUAL-2.0.apk
+      - name: Validate all 12 UI pages and quote/rescue logic
+        run: node scripts/test_showroom.js
+      - name: Compile SAM MOTTO'S APK
+        run: gradle :app:assembleDebug --no-daemon
+      - name: Name APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/SAM-MOTTOS-3.2.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: SAM-MOTTOS-VISUAL-2.0
-          path: sammottos/app/build/outputs/apk/debug/SAM-MOTTOS-VISUAL-2.0.apk
+          name: SAM-MOTTOS-3.2.0
+          path: sammottos/app/build/outputs/apk/debug/SAM-MOTTOS-3.2.0.apk
+          if-no-files-found: error
+
+      - name: Publish public APK download (no GitHub login needed)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/sammottos-reference-ui-12'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="app/build/outputs/apk/debug/SAM-MOTTOS-3.2.0.apk"
+          TAG="sam-mottos-download"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "SAM MOTTO'S — Download Android" --notes "Baixe o APK para Android. Atualizações são publicadas neste mesmo endereço." --latest
+          else
+            gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --latest
+          fi
