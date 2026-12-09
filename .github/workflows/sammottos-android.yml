@@ -33,6 +33,10 @@ jobs:
           gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/sammottos/Logo%20met%C3%A1lico%203D%20SAM%20MOTOS.png?ref=main" > app/src/main/assets/sam_motos_logo.png
           file app/src/main/assets/sam_motos_logo.png
           test "$(wc -c < app/src/main/assets/sam_motos_logo.png)" -gt 10000
+      - name: Remove checkerboard and embedded lettering from SM emblem
+        run: |
+          python -m pip install --quiet pillow numpy
+          python scripts/prepare_official_logo.py
       - name: Validate all 12 UI pages and quote/rescue logic
         run: node scripts/test_showroom.js
       - name: Compile SAM MOTTO'S APK
