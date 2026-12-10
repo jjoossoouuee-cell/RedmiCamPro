@@ -144,7 +144,7 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
   status=new TextView(this);status.setTextColor(0xffa5aab0);status.setTextSize(11);status.setText("Preparando câmera");status.setGravity(Gravity.CENTER);bottom.addView(status);status.setVisibility(View.GONE);status.setText("●  PRONTO PARA FILMAR");
   android.widget.HorizontalScrollView shortcutsScroll=new android.widget.HorizontalScrollView(this);shortcutsScroll.setHorizontalScrollBarEnabled(false);shortcutsScroll.setFillViewport(false);shortcutsScroll.setVisibility(View.GONE);bottom.addView(shortcutsScroll,new LinearLayout.LayoutParams(-1,dp(52)));LinearLayout shortcuts=new LinearLayout(this);shortcuts.setGravity(Gravity.CENTER_VERTICAL);shortcutsScroll.addView(shortcuts,new android.widget.HorizontalScrollView.LayoutParams(-2,dp(52)));
   addShortcut(shortcuts,"☼  EXP.",()->showExposure());addShortcut(shortcuts,"◉  COR",()->showProfiles());addShortcut(shortcuts,"▣  ESTAB.",()->showStabilization());addShortcut(shortcuts,"HD  QUAL.",()->showQuality());addShortcut(shortcuts,"FPS",()->showFps());
-  android.widget.HorizontalScrollView proScroll=new android.widget.HorizontalScrollView(this);proScroll.setHorizontalScrollBarEnabled(false);proScroll.setFillViewport(false);proScroll.setVisibility(View.GONE);bottom.addView(proScroll,new LinearLayout.LayoutParams(-1,dp(52)));LinearLayout proTools=new LinearLayout(this);proTools.setGravity(Gravity.CENTER_VERTICAL);proPanel=proScroll;proScroll.addView(proTools,new android.widget.HorizontalScrollView.LayoutParams(-2,dp(52)));addShortcut(proTools,"HDR+",()->captureComputationalPhoto());addShortcut(proTools,"NATIVA",()->captureNativePhoto());addShortcut(proTools,"50 MP",()->capture50MpPhoto());addShortcut(proTools,"AI STUDIO",()->openAiStudio());addShortcut(proTools,"ISO",()->showIsoPro());addShortcut(proTools,"NOITE",()->toggleNight());addShortcut(proTools,"PERFIL",()->showPerformance());addShortcut(proTools,"FOCO",()->showFocus());addShortcut(proTools,"WB",()->showWhiteBalance());addShortcut(proTools,"NITIDEZ",()->showSharpness());addShortcut(proTools,"AE LOCK",()->{aeLocked=!aeLocked;repeat();message(aeLocked?"Exposição travada":"Exposição automática");});
+  android.widget.HorizontalScrollView proScroll=new android.widget.HorizontalScrollView(this);proScroll.setHorizontalScrollBarEnabled(false);proScroll.setFillViewport(false);proScroll.setVisibility(View.GONE);bottom.addView(proScroll,new LinearLayout.LayoutParams(-1,dp(52)));LinearLayout proTools=new LinearLayout(this);proTools.setGravity(Gravity.CENTER_VERTICAL);proPanel=proScroll;proScroll.addView(proTools,new android.widget.HorizontalScrollView.LayoutParams(-2,dp(52)));addShortcut(proTools,"CÉU IG",()->applyInstagramSkyProfile());addShortcut(proTools,"HDR+",()->captureComputationalPhoto());addShortcut(proTools,"NATIVA",()->captureNativePhoto());addShortcut(proTools,"50 MP",()->capture50MpPhoto());addShortcut(proTools,"AI STUDIO",()->openAiStudio());addShortcut(proTools,"ISO",()->showIsoPro());addShortcut(proTools,"NOITE",()->toggleNight());addShortcut(proTools,"PERFIL",()->showPerformance());addShortcut(proTools,"FOCO",()->showFocus());addShortcut(proTools,"WB",()->showWhiteBalance());addShortcut(proTools,"NITIDEZ",()->showSharpness());addShortcut(proTools,"AE LOCK",()->{aeLocked=!aeLocked;repeat();message(aeLocked?"Exposição travada":"Exposição automática");});
   torchButton=new Button(this);torchButton.setText("⚡");torchButton.setAllCaps(false);torchButton.setTextColor(Color.WHITE);torchButton.setTextSize(19);torchButton.setBackground(pill(0xee151922,dp(16),0x88ffffff));android.widget.FrameLayout.LayoutParams tp=new android.widget.FrameLayout.LayoutParams(dp(58),dp(58),Gravity.TOP|Gravity.LEFT);tp.leftMargin=dp(12);tp.topMargin=dp(12);viewfinder.addView(torchButton,tp);torchButton.setOnClickListener(v->toggleTorch());
   zoomPresets=new LinearLayout(this);zoomPresets.setGravity(Gravity.CENTER);zoomPresets.setOrientation(LinearLayout.VERTICAL);zoomPresets.setPadding(5,8,5,8);zoomPresets.setBackground(makeCircle(0xcc101319));android.widget.FrameLayout.LayoutParams zv=new android.widget.FrameLayout.LayoutParams(dp(64),-2,Gravity.RIGHT|Gravity.CENTER_VERTICAL);zv.rightMargin=dp(8);viewfinder.addView(zoomPresets,zv);zoomPresets.setVisibility(View.GONE);
   zoomDial=new View(this){android.graphics.Paint p=new android.graphics.Paint(3);float startY,startZoom;protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float cx=getWidth()/2f,top=dp(26),bottom=getHeight()-dp(26);p.setStrokeCap(android.graphics.Paint.Cap.ROUND);p.setColor(0x770b1017);p.setStrokeWidth(dp(8));c.drawLine(cx,top,cx,bottom,p);p.setColor(0x99ffffff);p.setStrokeWidth(dp(2));c.drawLine(cx,top,cx,bottom,p);float fraction=maxZoom<=minZoomRatio?0:(zoom-minZoomRatio)/(maxZoom-minZoomRatio);float cy=bottom-fraction*(bottom-top);p.setColor(0xfff7f7f7);c.drawCircle(cx,cy,dp(21),p);p.setColor(0xff111319);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(dp(12));c.drawText(String.format(java.util.Locale.US,"%.1f×",zoom),cx,cy+dp(4),p);}public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_DOWN){startY=e.getY();startZoom=targetZoom;return true;}if(e.getAction()==MotionEvent.ACTION_MOVE){float movement=(startY-e.getY())/dp(160f);float range=Math.max(1f,maxZoom-minZoomRatio);setSmoothZoom(startZoom+movement*range);return true;}if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL)return true;return false;}};
@@ -366,6 +366,41 @@ manualShutterNs=p.getLong("manualShutterNs",manualShutterNs);
  void showProfiles(){new android.app.AlertDialog.Builder(this).setTitle("Perfis de imagem").setSingleChoiceItems(new String[]{"Natural · automático","Quente · balanço de branco dia","Cinemático · ruído baixo, bordas suaves","Vívido · realce de bordas"},colorProfile,(d,n)->{colorProfile=n;whiteBalance=n==1?1:0;sharpnessMode=n==3?2:n==2?0:1;noiseMode=n==2?2:1;repeat();d.dismiss();message("Perfil "+new String[]{"Natural","Quente","Cinemático","Vívido"}[n]);}).setNegativeButton("Fechar",null).show();}
  void showColor(){new android.app.AlertDialog.Builder(this).setTitle("Cor do vídeo").setSingleChoiceItems(new String[]{"Natural","Preto e branco","Sépia"},effect,(d,n)->{effect=n;repeat();d.dismiss();}).setNegativeButton("Fechar",null).show();}
  void updateTimer(){if(!recording)return;long now=recordingPaused?pausedAt:android.os.SystemClock.elapsedRealtime();long sec=Math.max(0,(now-recordingStarted-totalPausedMs)/1000);recordTimer.setText(String.format(java.util.Locale.US,recordingPaused?"Ⅱ PAUSADO  %02d:%02d":"● GRAVANDO  %02d:%02d",sec/60,sec%60));uiHandler.postDelayed(()->updateTimer(),1000);}
+ void applyInstagramSkyProfile() {
+  if(recording||photoBusy||nativePhotoBusy){
+   message("Encerre a captura antes de ativar o perfil");
+   return;
+  }
+  if(camera==null||session==null){
+   message("Aguarde a câmera iniciar");
+   return;
+  }
+  if(front){
+   message("Use a câmera traseira para aplicar Céu para Instagram");
+   return;
+  }
+  Size fullHd=new Size(1920,1080);
+  if(supportedVideoSizes.contains(fullHd)){
+   preferredVideoSize=fullHd;
+   size=fullHd;
+  }
+  fps=30;
+  skyMode=true;
+  adaptiveFocus=false;
+  stableAutofocus=false;
+  focusDepthMode=0;
+  focusLocked=false;
+  focusArea=null;
+  focusMarker.removeCallbacks(hideFocus);
+  focusMarker.setVisibility(View.GONE);
+  resetAdaptiveFocus();
+  updateQualityLabel();
+  repeat();
+  savePreferences();
+  String focusNote=canHoldFocus()?"foco distante":"foco automático";
+  message("Céu para Instagram · "+size.getHeight()+"p/30 · "+focusNote);
+ }
+
   void showVideoPro(){String[] names={"Cinemático · cores naturais e 30 FPS","Movimento · priorizar 60 FPS quando disponível","Noturno · 30 FPS e ruído reduzido","Máxima qualidade · 30 FPS e bitrate alto"};new android.app.AlertDialog.Builder(this).setTitle("Vídeo Pro · otimização de gravação").setItems(names,(dialog,choice)->{if(recording){Toast.makeText(this,"Pare a gravação para mudar o perfil",Toast.LENGTH_LONG).show();return;}effect=0;manualExposure=false;aeLocked=false;whiteBalance=0;switch(choice){case 0:fps=30;colorProfile=2;sharpnessMode=0;noiseMode=2;bitrate=20000000;stabilizationMode=0;break;case 1:fps=fps60Available?60:30;colorProfile=0;sharpnessMode=1;noiseMode=1;bitrate=20000000;stabilizationMode=0;break;case 2:fps=30;colorProfile=2;sharpnessMode=0;noiseMode=2;bitrate=16000000;stabilizationMode=0;break;default:fps=30;colorProfile=0;sharpnessMode=1;noiseMode=2;bitrate=26000000;stabilizationMode=0;break;}updateQualityLabel();repeat();Toast.makeText(this,names[choice]+(choice==1&&!fps60Available?" · usando 30 FPS":""),Toast.LENGTH_LONG).show();}).setNegativeButton("Fechar",null).show();}
   void showSettings(){
   String eisState=stabilizationLabel();
