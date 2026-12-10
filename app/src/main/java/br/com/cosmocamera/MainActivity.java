@@ -37,7 +37,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     private static final int BACKGROUND=0xff080e1c, PANEL=0xff17243a, ACCENT=0xffc7eaff;
     private TextureView preview;
     private ImageView resultView;
-    private Button capture, saveButton, gallery, focusButton, exposureButton, framesButton, quickSkyButton;
+    private Button capture, saveButton, gallery, focusButton, exposureButton, framesButton, quickSkyButton, timeLapseButton;
     private ProgressBar progress;
     private SeekBar zoomSlider;
     private Button zoomValue;
@@ -61,6 +61,12 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     private volatile boolean resumed, destroyed;
     private int sequence, captured, orientation;
     private SkyStack stack;
+    private static final int TIME_LAPSE_STACK=4;
+    private volatile boolean timeLapseActive;
+    private boolean stopTimeLapse;
+    private long timeLapseStart, timeLapseEnd;
+    private TimeLapseVideo videoEncoder;
+    private java.io.File videoFile;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -147,6 +153,11 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         quickParams.leftMargin=dp(8);
         statusRow.addView(quickSkyButton,quickParams);
         layout.addView(statusRow);
+        timeLapseButton=button("Time-lapse do céu",false);
+        timeLapseButton.setOnClickListener(v->showTimeLapseOptions());
+        LinearLayout.LayoutParams lapseParams=new LinearLayout.LayoutParams(-1,dp(42));
+        lapseParams.topMargin=dp(2);
+        layout.addView(timeLapseButton,lapseParams);
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         progress.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
         progress.setVisibility(View.GONE);
@@ -169,6 +180,12 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         addButtonIcon(capture,R.drawable.ic_capture);
         capture.setEnabled(false);
         capture.setOnClickListener(v -> {
+            if(timeLapseActive){
+                capture.setEnabled(false);
+                status.setText("Finalizando o time-lapse…");
+                worker.post(()->stopTimeLapse=true);
+                return;
+            }
             if(resultView.getVisibility()==View.VISIBLE) {
                 if(pendingSave) {
                     new android.app.AlertDialog.Builder(this).setMessage("Descartar o resultado sem salvar?")
@@ -281,7 +298,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     }
 
     private void setControlsEnabled(boolean enabled) {
-        for(Button control:new Button[]{focusButton,exposureButton,framesButton,quickSkyButton}) control.setEnabled(enabled);
+        for(Button control:new Button[]{focusButton,exposureButton,framesButton,quickSkyButton,timeLapseButton}) control.setEnabled(enabled);
         zoomSlider.setEnabled(enabled&&maxZoomSteps>0);
         zoomValue.setEnabled(enabled&&maxZoomSteps>0);
     }
@@ -302,8 +319,48 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         worker.post(refreshZoom);
     }
 
+    private void showTimeLapseOptions(){
+        if(!cameraReady||!capture.isEnabled()||resultView.getVisibility()==View.VISIBLE) return;
+        new android.app.AlertDialog.Builder(this).setTitle("Time-lapse do céu")
+            .setItems(new String[]{"5 minutos","10 minutos","20 minutos"},(dialog,choice)->{
+                int minutes=new int[]{5,10,20}[choice];
+                skyFocus=true;
+                zoomSteps=0;
+                updateZoomLabel();
+                updateSetting(focusButton,"Foco","Céu");
+                setControlsEnabled(false);
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                capture.setEnabled(true);
+                capture.setText("Parar time-lapse");
+                capture.setCompoundDrawablesRelativeWithIntrinsicBounds(0,0,0,0);
+                timeLapseActive=true;
+                status.setText("Apoie o celular · "+TIME_LAPSE_STACK+" fotos por quadro");
+                worker.post(()->beginTimeLapse(minutes));
+            }).setNegativeButton("Voltar",null).show();
+    }
+
+    private void beginTimeLapse(int minutes){
+        if(session==null||!resumed){
+            finishTimeLapse("Câmera indisponível.");
+            return;
+        }
+        stopTimeLapse=false;
+        timeLapseStart=android.os.SystemClock.elapsedRealtime();
+        timeLapseEnd=timeLapseStart+minutes*60_000L;
+        startPreview();
+        startSequence();
+    }
+
+    private void lockTimeLapseMetering(CaptureRequest.Builder request){
+        if(!timeLapseActive) return;
+        if(Boolean.TRUE.equals(characteristics.get(CameraCharacteristics.CONTROL_AE_LOCK_AVAILABLE)))
+            request.set(CaptureRequest.CONTROL_AE_LOCK,true);
+        if(Boolean.TRUE.equals(characteristics.get(CameraCharacteristics.CONTROL_AWB_LOCK_AVAILABLE)))
+            request.set(CaptureRequest.CONTROL_AWB_LOCK,true);
+    }
+
     private boolean canAdjustZoom(){
-        return resumed&&cameraReady&&capture.isEnabled()&&resultView.getVisibility()!=View.VISIBLE&&maxZoomSteps>0;
+        return resumed&&cameraReady&&!timeLapseActive&&capture.isEnabled()&&resultView.getVisibility()!=View.VISIBLE&&maxZoomSteps>0;
     }
 
     private void changeZoom(int steps){
@@ -443,6 +500,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             request.addTarget(previewSurface);
             applyFocus(request);
             applyZoom(request);
+            lockTimeLapseMetering(request);
             session.setRepeatingRequest(request.build(),null,worker);
         } catch(CameraAccessException|IllegalStateException failure) {
             note("Falha na prévia.",false);
@@ -587,7 +645,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         captured=0;
         stack=null;
         int token=++sequence;
-        note("Segure firme · preparando captura",false);
+        if(!timeLapseActive) note("Segure firme · preparando captura",false);
         worker.postDelayed(() -> { if (token==sequence&&shooting) requestFrame(); },skyFocus?2000:600);
     }
 
@@ -610,12 +668,26 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             } else if (Boolean.TRUE.equals(characteristics.get(CameraCharacteristics.CONTROL_AE_LOCK_AVAILABLE))) {
                 request.set(CaptureRequest.CONTROL_AE_LOCK,true);
             }
-            runOnUiThread(()->{
+            lockTimeLapseMetering(request);
+            if(timeLapseActive&&requested>0) request.set(CaptureRequest.CONTROL_AE_LOCK,false);
+            if(timeLapseActive){
+                int elapsed=(int)((android.os.SystemClock.elapsedRealtime()-timeLapseStart)/1000);
+                int total=(int)((timeLapseEnd-timeLapseStart)/1000);
+                int clips=videoEncoder==null?0:videoEncoder.frameCount();
+                runOnUiThread(()->{
+                    if(!timeLapseActive||!capture.isEnabled()) return;
+                    progress.setVisibility(View.VISIBLE);
+                    progress.setMax(total);
+                    progress.setProgress(Math.min(elapsed,total));
+                    status.setText(String.format(java.util.Locale.ROOT,
+                            "%02d:%02d · %d quadros de vídeo",elapsed/60,elapsed%60,clips));
+                });
+            } else runOnUiThread(()->{
                 progress.setVisibility(View.VISIBLE);
                 progress.setMax(frameCount);
                 progress.setProgress(frame);
             });
-            note("Foto "+(frame+1)+"/"+frameCount+" · mantenha o celular parado",false);
+            if(!timeLapseActive) note("Foto "+(frame+1)+"/"+frameCount+" · mantenha o celular parado",false);
             session.capture(request.build(),new CameraCaptureSession.CaptureCallback() {
                 @Override public void onCaptureFailed(CameraCaptureSession source,CaptureRequest failed,CaptureFailure reason) {
                     if (shooting&&sequence==token&&captured==frame) finishSequence();
@@ -641,7 +713,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         options.inJustDecodeBounds=true;
         BitmapFactory.decodeByteArray(jpeg,0,jpeg.length,options);
         options.inSampleSize=1;
-        while (Math.max(options.outWidth,options.outHeight)/options.inSampleSize>3200) options.inSampleSize*=2;
+        while (Math.max(options.outWidth,options.outHeight)/options.inSampleSize>(timeLapseActive?1500:3200)) options.inSampleSize*=2;
         options.inJustDecodeBounds=false;
         Bitmap frame=BitmapFactory.decodeByteArray(jpeg,0,jpeg.length,options);
         if (frame!=null) {
@@ -652,7 +724,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             if (stack==null) stack=new SkyStack(pixels,w,h);
             else if (w==stack.width&&h==stack.height) stack.add(pixels);
         }
-        if (++captured<frameCount) requestFrame();
+        if (++captured<(timeLapseActive?TIME_LAPSE_STACK:frameCount)&&(!timeLapseActive||!stopTimeLapse)) requestFrame();
         else finishSequence();
     }
 
@@ -669,6 +741,10 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         shooting=false;
         SkyStack completed=stack;
         stack=null;
+        if(timeLapseActive){
+            finishVideoGroup(completed);
+            return;
+        }
         if(completed==null) {
             runOnUiThread(()->{progress.setVisibility(View.GONE);setControlsEnabled(true);});
             note("Nenhuma foto recebida. Tente novamente.",session!=null);
@@ -693,6 +769,98 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             capture.setCompoundDrawablesRelativeWithIntrinsicBounds(0,0,0,0);
             capture.setEnabled(true);
         });
+    }
+
+    private void finishVideoGroup(SkyStack completed){
+        if(completed==null){
+            finishTimeLapse("Nenhuma foto recebida.");
+            return;
+        }
+        Bitmap frame=render(completed.accepted>1?completed.finish(true):completed.reference,completed);
+        try {
+            if(videoEncoder==null){
+                videoFile=java.io.File.createTempFile("cosmocam-lapse-",".mp4",getCacheDir());
+                boolean portrait=frame.getHeight()>=frame.getWidth();
+                videoEncoder=new TimeLapseVideo(videoFile,portrait?720:960,portrait?960:720);
+            }
+            videoEncoder.add(frame);
+        } catch(Exception failure){
+            finishTimeLapse("Falha no codificador do time-lapse.");
+            return;
+        } finally { frame.recycle(); }
+        if(stopTimeLapse||!resumed||android.os.SystemClock.elapsedRealtime()>=timeLapseEnd){
+            finishTimeLapse("Time-lapse encerrado.");
+            return;
+        }
+        captured=0;
+        shooting=true;
+        int token=++sequence;
+        worker.postDelayed(()->{
+            if(!timeLapseActive||token!=sequence) return;
+            if(stopTimeLapse||android.os.SystemClock.elapsedRealtime()>=timeLapseEnd)
+                finishTimeLapse("Time-lapse encerrado.");
+            else requestFrame();
+        },800);
+    }
+
+    private void finishTimeLapse(String fallback){
+        if(!timeLapseActive) return;
+        timeLapseActive=false;
+        stopTimeLapse=false;
+        shooting=false;
+        stack=null;
+        sequence++;
+        String message=fallback;
+        try {
+            if(videoEncoder!=null&&videoEncoder.frameCount()>0){
+                int count=videoEncoder.frameCount();
+                publishVideo(videoEncoder.finish());
+                message="MP4 salvo na Galeria · "+count+" quadros de vídeo";
+            }
+        } catch(Exception failure){
+            message="Não foi possível finalizar o MP4.";
+        } finally {
+            if(videoEncoder!=null){
+                try { videoEncoder.close(); } catch(RuntimeException ignored) {}
+                videoEncoder=null;
+            }
+            if(videoFile!=null){ videoFile.delete(); videoFile=null; }
+        }
+        if(resumed&&session!=null) startPreview();
+        final String result=message;
+        runOnUiThread(()->{
+            if(destroyed) return;
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            progress.setVisibility(View.GONE);
+            capture.setText("Capturar");
+            addButtonIcon(capture,R.drawable.ic_capture);
+            capture.setEnabled(cameraReady);
+            setControlsEnabled(cameraReady);
+            status.setText(result);
+        });
+    }
+
+    private void publishVideo(java.io.File file) throws Exception{
+        ContentValues values=new ContentValues();
+        values.put(MediaStore.Video.Media.DISPLAY_NAME,"CosmoCam_TimeLapse_"+System.currentTimeMillis()+".mp4");
+        values.put(MediaStore.Video.Media.MIME_TYPE,"video/mp4");
+        values.put(MediaStore.Video.Media.RELATIVE_PATH,"Movies/CosmoCam");
+        values.put(MediaStore.Video.Media.IS_PENDING,1);
+        ContentResolver resolver=getContentResolver();
+        Uri uri=resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,values);
+        if(uri==null) throw new java.io.IOException("Galeria indisponível");
+        try {
+            try(OutputStream output=resolver.openOutputStream(uri)){
+                if(output==null) throw new java.io.IOException("Arquivo indisponível");
+                java.nio.file.Files.copy(file.toPath(),output);
+            }
+            values.clear();
+            values.put(MediaStore.Video.Media.IS_PENDING,0);
+            if(resolver.update(uri,values,null,null)==0) throw new java.io.IOException("Publicação falhou");
+        } catch(Exception failure){
+            resolver.delete(uri,null,null);
+            throw failure;
+        }
     }
 
     private void resetResult() {
@@ -778,6 +946,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     }
 
     private void closeCamera() {
+        if(timeLapseActive) finishTimeLapse("Captura interrompida.");
         sequence++;
         shooting=false;
         stack=null;
