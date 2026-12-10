@@ -11,7 +11,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 
 final class TimeLapseVideo implements AutoCloseable {
-    private static final int FPS=24;
+    private final int playbackFps;
     private final int width, height;
     private final MediaCodec codec;
     private final MediaMuxer muxer;
@@ -22,7 +22,8 @@ final class TimeLapseVideo implements AutoCloseable {
     private boolean ended;
     private final File file;
 
-    TimeLapseVideo(File file,int width,int height) throws IOException {
+    TimeLapseVideo(File file,int width,int height,int playbackFps) throws IOException {
+        this.playbackFps=playbackFps;
         this.width=width;
         this.height=height;
         this.file=file;
@@ -33,7 +34,7 @@ final class TimeLapseVideo implements AutoCloseable {
             MediaFormat format=MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC,width,height);
             format.setInteger(MediaFormat.KEY_COLOR_FORMAT,MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
             format.setInteger(MediaFormat.KEY_BIT_RATE,4_000_000);
-            format.setInteger(MediaFormat.KEY_FRAME_RATE,FPS);
+            format.setInteger(MediaFormat.KEY_FRAME_RATE,24);
             format.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL,1);
             codec.configure(format,null,null,MediaCodec.CONFIGURE_FLAG_ENCODE);
             output=new MediaMuxer(file.getPath(),MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
@@ -72,7 +73,7 @@ final class TimeLapseVideo implements AutoCloseable {
                         (byte)(128+((112*sumR-94*sumG-18*sumB+512)>>10)));
             }
         }
-        codec.queueInputBuffer(index,0,width*height*3/2,frames*1_000_000L/FPS,0);
+        codec.queueInputBuffer(index,0,width*height*3/2,frames*1_000_000L/playbackFps,0);
         frames++;
         drain(false);
     }
@@ -112,7 +113,7 @@ final class TimeLapseVideo implements AutoCloseable {
 
     File finish() throws IOException{
         if(frames==0) throw new IOException("Sem quadros");
-        codec.queueInputBuffer(inputSlot(),0,0,frames*1_000_000L/FPS,MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+        codec.queueInputBuffer(inputSlot(),0,0,frames*1_000_000L/playbackFps,MediaCodec.BUFFER_FLAG_END_OF_STREAM);
         drain(true);
         muxer.stop();
         ended=true;

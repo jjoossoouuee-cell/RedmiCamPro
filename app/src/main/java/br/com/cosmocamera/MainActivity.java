@@ -37,7 +37,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     private static final int BACKGROUND=0xff080e1c, PANEL=0xff17243a, ACCENT=0xffc7eaff;
     private TextureView preview;
     private ImageView resultView;
-    private Button capture, saveButton, gallery, focusButton, exposureButton, framesButton, quickSkyButton, timeLapseButton;
+    private Button capture, saveButton, gallery, modesButton, settingsButton;
     private ProgressBar progress;
     private SeekBar zoomSlider;
     private Button zoomValue;
@@ -63,7 +63,10 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     private SkyStack stack;
     private static final int[] TIME_LAPSE_STACKS={4,8,12,16};
     private static final int[] TIME_LAPSE_MINUTES={5,10,20,30};
-    private int timeLapseStack=8;
+    private static final int[] TIME_LAPSE_PLAYBACK={8,12,24};
+    private int timeLapseStack=4;
+    private int timeLapsePlayback=8;
+    private int timeLapsePlaybackIndex;
     private int timeLapseDurationIndex;
     private volatile boolean timeLapseActive;
     private boolean stopTimeLapse;
@@ -146,35 +149,19 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         status=label("Aponte a câmera e mantenha o celular firme.",14);
         status.setTextColor(0xffcbd9ef);
         status.setPadding(dp(3),dp(7),dp(3),dp(7));
-        LinearLayout statusRow=new LinearLayout(this);
-        statusRow.setGravity(Gravity.CENTER_VERTICAL);
-        statusRow.addView(status,new LinearLayout.LayoutParams(0,-2,1));
-        quickSkyButton=button("Céu rápido",false);
-        quickSkyButton.setContentDescription("Preparar captura rápida do céu");
-        quickSkyButton.setOnClickListener(v->prepareQuickSky());
-        LinearLayout.LayoutParams quickParams=new LinearLayout.LayoutParams(-2,dp(44));
-        quickParams.leftMargin=dp(8);
-        statusRow.addView(quickSkyButton,quickParams);
-        layout.addView(statusRow);
-        timeLapseButton=button("Time-lapse do céu",false);
-        timeLapseButton.setOnClickListener(v->showTimeLapseOptions());
-        LinearLayout.LayoutParams lapseParams=new LinearLayout.LayoutParams(-1,dp(42));
-        lapseParams.topMargin=dp(2);
-        layout.addView(timeLapseButton,lapseParams);
+        layout.addView(status);
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         progress.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
         progress.setVisibility(View.GONE);
         layout.addView(progress,new LinearLayout.LayoutParams(-1,dp(5)));
         LinearLayout controls=new LinearLayout(this);
-        focusButton=settingButton("Foco","Automático");
-        focusButton.setOnClickListener(v -> showFocusOptions());
-        exposureButton=settingButton("Exposição","Automática");
-        exposureButton.setOnClickListener(v -> showExposureOptions());
-        framesButton=settingButton("Quadros","12 fotos");
-        framesButton.setOnClickListener(v -> showFrameOptions());
-        for(Button control:new Button[]{focusButton,exposureButton,framesButton}){
-            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(56),1);
-            params.setMargins(dp(2),dp(4),dp(2),dp(4));
+        modesButton=button("Modos",false);
+        modesButton.setOnClickListener(v->showCaptureModes());
+        settingsButton=button("Ajustes",false);
+        settingsButton.setOnClickListener(v->showCaptureSettings());
+        for(Button control:new Button[]{modesButton,settingsButton}){
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(44),1);
+            params.setMargins(dp(2),dp(3),dp(2),dp(3));
             controls.addView(control,params);
         }
         layout.addView(controls);
@@ -282,26 +269,28 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         button.setCompoundDrawablePadding(dp(6));
     }
 
-    private Button settingButton(String title,String value) {
-        Button button=button("",false);
-        button.setSingleLine(false);
-        button.setMaxLines(2);
-        button.setIncludeFontPadding(false);
-        updateSetting(button,title,value);
-        return button;
+    private void showCaptureModes(){
+        new android.app.AlertDialog.Builder(this).setTitle("Modos de captura")
+            .setItems(new String[]{"Céu rápido","Time-lapse do céu"},(dialog,choice)->{
+                if(choice==0) prepareQuickSky();
+                else showTimeLapseOptions();
+            }).setNegativeButton("Fechar",null).show();
     }
 
-    private void updateSetting(Button button,String title,String value) {
-        android.text.SpannableString caption=new android.text.SpannableString(title+"\n"+value);
-        caption.setSpan(new android.text.style.AbsoluteSizeSpan(11,true),0,title.length(),0);
-        caption.setSpan(new android.text.style.ForegroundColorSpan(0xffa2b4ce),0,title.length(),0);
-        caption.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
-                title.length()+1,caption.length(),0);
-        button.setText(caption);
+    private void showCaptureSettings(){
+        String focus=skyFocus?"Céu":"Automático";
+        String[] choices={"Foco · "+focus,"Exposição · "+exposureLabel(selectedExposure),
+                "Quadros da foto · "+frameCount};
+        new android.app.AlertDialog.Builder(this).setTitle("Ajustes da câmera")
+            .setItems(choices,(dialog,choice)->{
+                if(choice==0) showFocusOptions();
+                else if(choice==1) showExposureOptions();
+                else showFrameOptions();
+            }).setNegativeButton("Fechar",null).show();
     }
 
     private void setControlsEnabled(boolean enabled) {
-        for(Button control:new Button[]{focusButton,exposureButton,framesButton,quickSkyButton,timeLapseButton}) control.setEnabled(enabled);
+        for(Button control:new Button[]{modesButton,settingsButton}) control.setEnabled(enabled);
         zoomSlider.setEnabled(enabled&&maxZoomSteps>0);
         zoomValue.setEnabled(enabled&&maxZoomSteps>0);
     }
@@ -313,9 +302,6 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         frameCount=12;
         zoomSteps=0;
         updateZoomLabel();
-        updateSetting(focusButton,"Foco","Céu");
-        updateSetting(exposureButton,"Exposição","Automática");
-        updateSetting(framesButton,"Quadros","12 fotos");
         status.setText(supportsInfinityFocus()?"1× · 12 fotos · espera de 2 s"
                 :"1× · 12 fotos · 2 s · foco fixo indisponível");
         worker.removeCallbacks(refreshZoom);
@@ -337,7 +323,12 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         for(int i=0;i<TIME_LAPSE_STACKS.length;i++) if(TIME_LAPSE_STACKS[i]==timeLapseStack) selected=i;
         Spinner stackSize=timeLapsePicker(options,TIME_LAPSE_STACKS," fotos",selected);
         stackLabel.setLabelFor(stackSize.getId());
-        options.addView(label("Combinar mais fotos por quadro pode deixar o vídeo mais curto.",13));
+        TextView speedLabel=label("Velocidade do vídeo",14);
+        options.addView(speedLabel);
+        Spinner speed=timeLapsePicker(options,new String[]{"8 fps · mais longo","12 fps · rápido",
+                "24 fps · bem acelerado"},timeLapsePlaybackIndex);
+        speedLabel.setLabelFor(speed.getId());
+        options.addView(label("Com a mesma captura, 8 fps rende cerca de 3× a duração de 24 fps.",13));
         new android.app.AlertDialog.Builder(this).setTitle("Time-lapse do céu")
             .setView(options)
             .setNegativeButton("Voltar",null)
@@ -346,10 +337,11 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
                 timeLapseDurationIndex=duration.getSelectedItemPosition();
                 int minutes=TIME_LAPSE_MINUTES[timeLapseDurationIndex];
                 timeLapseStack=TIME_LAPSE_STACKS[stackSize.getSelectedItemPosition()];
+                timeLapsePlaybackIndex=speed.getSelectedItemPosition();
+                timeLapsePlayback=TIME_LAPSE_PLAYBACK[timeLapsePlaybackIndex];
                 skyFocus=true;
                 zoomSteps=0;
                 updateZoomLabel();
-                updateSetting(focusButton,"Foco","Céu");
                 setControlsEnabled(false);
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 capture.setEnabled(true);
@@ -364,6 +356,10 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     private Spinner timeLapsePicker(LinearLayout layout,int[] values,String suffix,int selected){
         String[] labels=new String[values.length];
         for(int i=0;i<labels.length;i++) labels[i]=values[i]+suffix;
+        return timeLapsePicker(layout,labels,selected);
+    }
+
+    private Spinner timeLapsePicker(LinearLayout layout,String[] labels,int selected){
         ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,labels);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         Spinner picker=new Spinner(this);
@@ -447,7 +443,6 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             .setSingleChoiceItems(new String[]{"Automático · objetos próximos e paisagens","Céu · foco no infinito"},skyFocus?1:0,
                 (dialog,choice)->{
                     skyFocus=choice==1;
-                    updateSetting(focusButton,"Foco",skyFocus?"Céu":"Automático");
                     worker.post(this::startPreview);
                     dialog.dismiss();
                 }).setNegativeButton("Fechar",null).show();
@@ -486,7 +481,6 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         new android.app.AlertDialog.Builder(this).setTitle("Exposição por foto")
             .setSingleChoiceItems(names,Math.max(0,times.indexOf(selectedExposure)),(dialog,choice)->{
                 selectedExposure=times.get(choice);
-                updateSetting(exposureButton,"Exposição",selectedExposure==0?"Automática":exposureLabel(selectedExposure));
                 dialog.dismiss();
             }).setNegativeButton("Fechar",null).show();
     }
@@ -499,7 +493,6 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         new android.app.AlertDialog.Builder(this).setTitle("Fotos por captura")
             .setSingleChoiceItems(labels,selected,(dialog,choice)->{
                 frameCount=counts[choice];
-                updateSetting(framesButton,"Quadros",labels[choice]);
                 dialog.dismiss();
             }).setNegativeButton("Fechar",null).show();
     }
@@ -715,7 +708,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
                     progress.setMax(total);
                     progress.setProgress(Math.min(elapsed,total));
                     status.setText(String.format(java.util.Locale.ROOT,
-                            "%02d:%02d · %d quadros de vídeo",elapsed/60,elapsed%60,clips));
+                            "%02d:%02d · vídeo %.1f s",elapsed/60,elapsed%60,clips/(float)timeLapsePlayback));
                 });
             } else runOnUiThread(()->{
                 progress.setVisibility(View.VISIBLE);
@@ -816,7 +809,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             if(videoEncoder==null){
                 videoFile=java.io.File.createTempFile("cosmocam-lapse-",".mp4",getCacheDir());
                 boolean portrait=frame.getHeight()>=frame.getWidth();
-                videoEncoder=new TimeLapseVideo(videoFile,portrait?720:960,portrait?960:720);
+                videoEncoder=new TimeLapseVideo(videoFile,portrait?720:960,portrait?960:720,timeLapsePlayback);
             }
             videoEncoder.add(frame);
         } catch(Exception failure){
@@ -850,7 +843,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             if(videoEncoder!=null&&videoEncoder.frameCount()>0){
                 int count=videoEncoder.frameCount();
                 publishVideo(videoEncoder.finish());
-                message="MP4 salvo na Galeria · "+count+" quadros de vídeo";
+                message=String.format(java.util.Locale.forLanguageTag("pt-BR"),"MP4 salvo na Galeria · %.1f s",count/(float)timeLapsePlayback);
             }
         } catch(Exception failure){
             message="Não foi possível finalizar o MP4.";
