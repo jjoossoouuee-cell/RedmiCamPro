@@ -91,11 +91,13 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(54),1));
         gallery=button("Galeria",false);
+        gallery.setPadding(dp(12),0,dp(12),0);
+        addButtonIcon(gallery,R.drawable.ic_gallery);
         gallery.setOnClickListener(v -> openGallery());
         header.addView(gallery,new LinearLayout.LayoutParams(-2,dp(44)));
         layout.addView(header);
         FrameLayout frame=new FrameLayout(this);
-        frame.setBackground(card(Color.BLACK,20));
+        frame.setBackground(card(Color.BLACK,23));
         frame.setClipToOutline(true);
         preview=new TextureView(this);
         preview.setSurfaceTextureListener(this);
@@ -108,7 +110,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         zoomControls=new LinearLayout(this);
         zoomControls.setGravity(Gravity.CENTER_VERTICAL);
         zoomControls.setPadding(dp(6),0,dp(6),0);
-        zoomControls.setBackground(card(0xe817243a,16));
+        zoomControls.setBackground(outlinedCard(0xe5121c2f,18,0x555c729b));
         zoomValue=button("1×",false);
         zoomValue.setContentDescription("Voltar para zoom de uma vez");
         zoomValue.setOnClickListener(v->changeZoom(0));
@@ -133,27 +135,29 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         frameParams.setMargins(0,dp(6),0,dp(8));
         layout.addView(frame,frameParams);
         status=label("Aponte a câmera e mantenha o celular firme.",14);
-        status.setTextColor(0xffc4d4eb);
+        status.setTextColor(0xffcbd9ef);
+        status.setPadding(dp(3),dp(7),dp(3),dp(7));
         layout.addView(status);
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         progress.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
         progress.setVisibility(View.GONE);
         layout.addView(progress,new LinearLayout.LayoutParams(-1,dp(5)));
         LinearLayout controls=new LinearLayout(this);
-        focusButton=button("Foco: auto",false);
+        focusButton=settingButton("Foco","Automático");
         focusButton.setOnClickListener(v -> showFocusOptions());
-        exposureButton=button("Exp.: auto",false);
+        exposureButton=settingButton("Exposição","Automática");
         exposureButton.setOnClickListener(v -> showExposureOptions());
-        framesButton=button("12 fotos",false);
+        framesButton=settingButton("Quadros","12 fotos");
         framesButton.setOnClickListener(v -> showFrameOptions());
         for(Button control:new Button[]{focusButton,exposureButton,framesButton}){
-            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(44),1);
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(56),1);
             params.setMargins(dp(2),dp(4),dp(2),dp(4));
             controls.addView(control,params);
         }
         layout.addView(controls);
         LinearLayout actions=new LinearLayout(this);
         capture=button("Capturar",true);
+        addButtonIcon(capture,R.drawable.ic_capture);
         capture.setEnabled(false);
         capture.setOnClickListener(v -> {
             if(resultView.getVisibility()==View.VISIBLE) {
@@ -168,11 +172,15 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             capture.setEnabled(false);
             worker.post(this::startSequence);
         });
-        actions.addView(capture,new LinearLayout.LayoutParams(1,dp(52),1));
+        LinearLayout.LayoutParams captureParams=new LinearLayout.LayoutParams(0,dp(54),1);
+        captureParams.topMargin=dp(5);
+        actions.addView(capture,captureParams);
         saveButton=button("Salvar foto",true);
+        addButtonIcon(saveButton,R.drawable.ic_save_photo);
         saveButton.setVisibility(View.GONE);
         saveButton.setOnClickListener(v -> saveResult());
-        LinearLayout.LayoutParams saveParams=new LinearLayout.LayoutParams(1,dp(52),1);
+        LinearLayout.LayoutParams saveParams=new LinearLayout.LayoutParams(0,dp(54),1);
+        saveParams.topMargin=dp(5);
         saveParams.leftMargin=dp(8);
         actions.addView(saveButton,saveParams);
         layout.addView(actions);
@@ -201,19 +209,66 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         return shape;
     }
 
+    private GradientDrawable outlinedCard(int color,int radius,int stroke) {
+        GradientDrawable shape=card(color,radius);
+        shape.setStroke(dp(1),stroke);
+        return shape;
+    }
+
     private Button button(String title,boolean primary) {
         Button button=new Button(this);
         button.setAllCaps(false);
         button.setText(title);
-        button.setTextSize(TypedValue.COMPLEX_UNIT_SP,13);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP,primary?15:13);
+        button.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        button.setGravity(Gravity.CENTER);
         button.setMinWidth(0);
         button.setMinimumWidth(0);
-        button.setPadding(dp(6),0,dp(6),0);
-        button.setTextColor(primary?BACKGROUND:ACCENT);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        button.setPadding(dp(8),0,dp(8),0);
+        button.setElevation(0);
+        button.setStateListAnimator(null);
+        int color=primary?BACKGROUND:0xffdbefff;
+        button.setTextColor(new android.content.res.ColorStateList(
+                new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},
+                new int[]{primary?0xff454f68:0xff8d9cb5,color}));
+        GradientDrawable surface=outlinedCard(0xd91b263a,16,0x485c729b);
+        if(primary) {
+            surface.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
+            surface.setColors(new int[]{0xffc6edff,0xffd6c9ff});
+            surface.setStroke(dp(1),0x99edf6ff);
+        }
+        android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[]{-android.R.attr.state_enabled},
+                outlinedCard(primary?0xff98a3bc:0xc3172033,16,0x315c729b));
+        states.addState(new int[]{},surface);
         button.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x337296b5),
-                card(primary?ACCENT:PANEL,14),null));
+                android.content.res.ColorStateList.valueOf(0x477296b5),states,null));
         return button;
+    }
+
+    private void addButtonIcon(Button button,int icon) {
+        button.setCompoundDrawablesRelativeWithIntrinsicBounds(icon,0,0,0);
+        button.setCompoundDrawablePadding(dp(6));
+    }
+
+    private Button settingButton(String title,String value) {
+        Button button=button("",false);
+        button.setSingleLine(false);
+        button.setMaxLines(2);
+        button.setIncludeFontPadding(false);
+        updateSetting(button,title,value);
+        return button;
+    }
+
+    private void updateSetting(Button button,String title,String value) {
+        android.text.SpannableString caption=new android.text.SpannableString(title+"\n"+value);
+        caption.setSpan(new android.text.style.AbsoluteSizeSpan(11,true),0,title.length(),0);
+        caption.setSpan(new android.text.style.ForegroundColorSpan(0xffa2b4ce),0,title.length(),0);
+        caption.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD),
+                title.length()+1,caption.length(),0);
+        button.setText(caption);
     }
 
     private void setControlsEnabled(boolean enabled) {
@@ -275,7 +330,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             .setSingleChoiceItems(new String[]{"Automático · objetos próximos e paisagens","Céu · foco no infinito"},skyFocus?1:0,
                 (dialog,choice)->{
                     skyFocus=choice==1;
-                    focusButton.setText(skyFocus?"Foco: céu":"Foco: auto");
+                    updateSetting(focusButton,"Foco",skyFocus?"Céu":"Automático");
                     worker.post(this::startPreview);
                     dialog.dismiss();
                 }).setNegativeButton("Fechar",null).show();
@@ -314,7 +369,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         new android.app.AlertDialog.Builder(this).setTitle("Exposição por foto")
             .setSingleChoiceItems(names,Math.max(0,times.indexOf(selectedExposure)),(dialog,choice)->{
                 selectedExposure=times.get(choice);
-                exposureButton.setText("Exp.: "+exposureLabel(selectedExposure));
+                updateSetting(exposureButton,"Exposição",selectedExposure==0?"Automática":exposureLabel(selectedExposure));
                 dialog.dismiss();
             }).setNegativeButton("Fechar",null).show();
     }
@@ -327,7 +382,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         new android.app.AlertDialog.Builder(this).setTitle("Fotos por captura")
             .setSingleChoiceItems(labels,selected,(dialog,choice)->{
                 frameCount=counts[choice];
-                framesButton.setText(labels[choice]);
+                updateSetting(framesButton,"Quadros",labels[choice]);
                 dialog.dismiss();
             }).setNegativeButton("Fechar",null).show();
     }
@@ -603,6 +658,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             saveButton.setEnabled(true);
             status.setText(accepted>1?accepted+" fotos combinadas · resultado pronto":"1 foto aproveitada · resultado pronto");
             capture.setText("Nova captura");
+            capture.setCompoundDrawablesRelativeWithIntrinsicBounds(0,0,0,0);
             capture.setEnabled(true);
         });
     }
@@ -615,6 +671,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         pendingSave=false;
         saveButton.setVisibility(View.GONE);
         capture.setText("Capturar");
+        addButtonIcon(capture,R.drawable.ic_capture);
         capture.setEnabled(cameraReady);
         setControlsEnabled(true);
         status.setText("Aponte a câmera e mantenha o celular firme.");
