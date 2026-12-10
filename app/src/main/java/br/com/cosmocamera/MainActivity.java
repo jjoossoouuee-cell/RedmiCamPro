@@ -61,9 +61,9 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     private volatile boolean resumed, destroyed;
     private int sequence, captured, orientation;
     private SkyStack stack;
-    private static final int[] TIME_LAPSE_STACKS={4,8,12,16};
+    private static final int[] TIME_LAPSE_STACKS={1,2,4,8,12,16};
     private static final int[] TIME_LAPSE_MINUTES={5,10,20,30};
-    private static final int[] TIME_LAPSE_PLAYBACK={8,12,24};
+    private static final int[] TIME_LAPSE_PLAYBACK={8,12,24,3};
     private int timeLapseStack=4;
     private int timeLapsePlayback=8;
     private int timeLapsePlaybackIndex;
@@ -323,7 +323,17 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
                 timeLapseLabels(TIME_LAPSE_STACKS," fotos"),selected);
         Spinner speed=timeLapseField(options,"Velocidade do vídeo",
                 "FPS mais alto acelera o vídeo e reduz a duração com os mesmos quadros.",
-                new String[]{"8 fps · mais longo","12 fps · rápido","24 fps · bem acelerado"},timeLapsePlaybackIndex);
+                new String[]{"8 fps · mais longo","12 fps · rápido","24 fps · bem acelerado",
+                        "3 fps · Paisagem lenta"},timeLapsePlaybackIndex);
+        int initialSpeed=timeLapsePlaybackIndex;
+        speed.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            private int previous=initialSpeed;
+            @Override public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
+                if(position!=previous&&TIME_LAPSE_PLAYBACK[position]==3) stackSize.setSelection(0);
+                previous=position;
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent){}
+        });
         ScrollView scroll=new ScrollView(this);
         scroll.setFillViewport(false);
         scroll.setClipToPadding(false);
@@ -338,7 +348,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
                 timeLapseStack=TIME_LAPSE_STACKS[stackSize.getSelectedItemPosition()];
                 timeLapsePlaybackIndex=speed.getSelectedItemPosition();
                 timeLapsePlayback=TIME_LAPSE_PLAYBACK[timeLapsePlaybackIndex];
-                skyFocus=true;
+                skyFocus=timeLapsePlayback!=3;
                 zoomSteps=0;
                 updateZoomLabel();
                 setControlsEnabled(false);
@@ -354,7 +364,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
 
     private String[] timeLapseLabels(int[] values,String suffix){
         String[] labels=new String[values.length];
-        for(int i=0;i<labels.length;i++) labels[i]=values[i]+suffix;
+        for(int i=0;i<labels.length;i++) labels[i]=values[i]==1&&suffix.equals(" fotos")?"1 foto":values[i]+suffix;
         return labels;
     }
 
@@ -710,7 +720,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         stack=null;
         int token=++sequence;
         if(!timeLapseActive) note("Segure firme · preparando captura",false);
-        worker.postDelayed(() -> { if (token==sequence&&shooting) requestFrame(); },skyFocus?2000:600);
+        worker.postDelayed(() -> { if (token==sequence&&shooting) requestFrame(); },skyFocus||timeLapseActive?2000:600);
     }
 
     private void requestFrame() {
