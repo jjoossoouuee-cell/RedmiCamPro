@@ -70,7 +70,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setBackgroundColor(BACKGROUND);
+        layout.setBackground(new CosmicBackground(getResources().getDisplayMetrics().density));
         layout.setOnApplyWindowInsetsListener((view,insets) -> {
             android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());
             view.setPadding(dp(16)+bars.left,dp(10)+bars.top,dp(12)+bars.right,dp(10)+bars.bottom);
