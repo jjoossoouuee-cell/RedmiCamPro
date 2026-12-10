@@ -313,24 +313,23 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         LinearLayout options=new LinearLayout(this);
         options.setOrientation(LinearLayout.VERTICAL);
         options.setPadding(dp(24),dp(8),dp(24),dp(12));
-        TextView durationLabel=label("Tempo de captura",14);
-        options.addView(durationLabel);
-        Spinner duration=timeLapsePicker(options,TIME_LAPSE_MINUTES," min",timeLapseDurationIndex);
-        durationLabel.setLabelFor(duration.getId());
-        TextView stackLabel=label("Fotos por quadro do vídeo",14);
-        options.addView(stackLabel);
+        Spinner duration=timeLapseField(options,"Tempo de captura",
+                "Mais tempo registra uma parte maior do movimento do céu.",
+                timeLapseLabels(TIME_LAPSE_MINUTES," min"),timeLapseDurationIndex);
         int selected=0;
         for(int i=0;i<TIME_LAPSE_STACKS.length;i++) if(TIME_LAPSE_STACKS[i]==timeLapseStack) selected=i;
-        Spinner stackSize=timeLapsePicker(options,TIME_LAPSE_STACKS," fotos",selected);
-        stackLabel.setLabelFor(stackSize.getId());
-        TextView speedLabel=label("Velocidade do vídeo",14);
-        options.addView(speedLabel);
-        Spinner speed=timeLapsePicker(options,new String[]{"8 fps · mais longo","12 fps · rápido",
-                "24 fps · bem acelerado"},timeLapsePlaybackIndex);
-        speedLabel.setLabelFor(speed.getId());
-        options.addView(label("Com a mesma captura, 8 fps rende cerca de 3× a duração de 24 fps.",13));
+        Spinner stackSize=timeLapseField(options,"Fotos por quadro",
+                "Mais fotos podem reduzir o ruído. Cada quadro demora mais para ficar pronto.",
+                timeLapseLabels(TIME_LAPSE_STACKS," fotos"),selected);
+        Spinner speed=timeLapseField(options,"Velocidade do vídeo",
+                "FPS mais alto acelera o vídeo e reduz a duração com os mesmos quadros.",
+                new String[]{"8 fps · mais longo","12 fps · rápido","24 fps · bem acelerado"},timeLapsePlaybackIndex);
+        ScrollView scroll=new ScrollView(this);
+        scroll.setFillViewport(false);
+        scroll.setClipToPadding(false);
+        scroll.addView(options,new ScrollView.LayoutParams(-1,-2));
         new android.app.AlertDialog.Builder(this).setTitle("Time-lapse do céu")
-            .setView(options)
+            .setView(scroll)
             .setNegativeButton("Voltar",null)
             .setPositiveButton("Iniciar",(dialog,choice)->{
                 if(!cameraReady||!capture.isEnabled()||resultView.getVisibility()==View.VISIBLE) return;
@@ -353,20 +352,57 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             }).show();
     }
 
-    private Spinner timeLapsePicker(LinearLayout layout,int[] values,String suffix,int selected){
+    private String[] timeLapseLabels(int[] values,String suffix){
         String[] labels=new String[values.length];
         for(int i=0;i<labels.length;i++) labels[i]=values[i]+suffix;
-        return timeLapsePicker(layout,labels,selected);
+        return labels;
     }
 
-    private Spinner timeLapsePicker(LinearLayout layout,String[] labels,int selected){
-        ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        Spinner picker=new Spinner(this);
+    private Spinner timeLapseField(LinearLayout parent,String title,String hint,String[] choices,int selected){
+        LinearLayout field=new LinearLayout(this);
+        field.setOrientation(LinearLayout.VERTICAL);
+        field.setPadding(dp(12),dp(8),dp(12),dp(8));
+        field.setBackground(outlinedCard(0x75202b46,15,0x515a739d));
+        LinearLayout.LayoutParams fieldParams=new LinearLayout.LayoutParams(-1,-2);
+        fieldParams.bottomMargin=dp(8);
+        parent.addView(field,fieldParams);
+
+        TextView titleView=label(title,13);
+        titleView.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        titleView.setTextColor(0xffdce6ff);
+        titleView.setPadding(0,0,0,0);
+        field.addView(titleView);
+        Spinner picker=new Spinner(this,Spinner.MODE_DROPDOWN);
         picker.setId(View.generateViewId());
+        titleView.setLabelFor(picker.getId());
+        picker.setBackground(null);
+        picker.setPopupBackgroundDrawable(outlinedCard(0xff212b44,14,0xff60739a));
+        ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,choices){
+            @Override public View getView(int position,View view,ViewGroup container){
+                TextView row=(TextView)super.getView(position,view,container);
+                row.setTextColor(0xfff1f5ff);
+                row.setTextSize(16);
+                row.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+                row.setPadding(0,0,0,0);
+                row.setCompoundDrawablesRelativeWithIntrinsicBounds(0,0,R.drawable.ic_expand,0);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                return row;
+            }
+            @Override public View getDropDownView(int position,View view,ViewGroup container){
+                TextView row=(TextView)super.getDropDownView(position,view,container);
+                row.setTextColor(0xffedf2ff);
+                return row;
+            }
+        };
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         picker.setAdapter(adapter);
         picker.setSelection(selected);
-        layout.addView(picker,new LinearLayout.LayoutParams(-1,dp(48)));
+        field.addView(picker,new LinearLayout.LayoutParams(-1,dp(42)));
+
+        TextView explanation=label(hint,12);
+        explanation.setTextColor(0xffbac8e3);
+        explanation.setPadding(0,0,0,0);
+        field.addView(explanation);
         return picker;
     }
 
