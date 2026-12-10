@@ -78,6 +78,15 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         });
         LinearLayout header=new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView brandIcon=new ImageView(this);
+        brandIcon.setImageResource(R.drawable.cosmocam_icon);
+        brandIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        brandIcon.setBackground(card(BACKGROUND,12));
+        brandIcon.setClipToOutline(true);
+        brandIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams brandParams=new LinearLayout.LayoutParams(dp(42),dp(42));
+        brandParams.rightMargin=dp(10);
+        header.addView(brandIcon,brandParams);
         TextView title=label("CosmoCam",26);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(54),1));
