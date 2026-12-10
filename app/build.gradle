@@ -6,7 +6,7 @@ android {
         applicationId 'br.com.cosmocamera'
         minSdk 30
         targetSdk 35
-        versionCode 9
-        versionName '1.8'
+        versionCode 10
+        versionName '1.9'
     }
 }

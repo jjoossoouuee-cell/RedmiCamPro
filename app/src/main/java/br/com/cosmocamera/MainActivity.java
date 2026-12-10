@@ -61,7 +61,10 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     private volatile boolean resumed, destroyed;
     private int sequence, captured, orientation;
     private SkyStack stack;
-    private static final int TIME_LAPSE_STACK=4;
+    private static final int[] TIME_LAPSE_STACKS={4,8,12,16};
+    private static final int[] TIME_LAPSE_MINUTES={5,10,20,30};
+    private int timeLapseStack=8;
+    private int timeLapseDurationIndex;
     private volatile boolean timeLapseActive;
     private boolean stopTimeLapse;
     private long timeLapseStart, timeLapseEnd;
@@ -321,9 +324,28 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
 
     private void showTimeLapseOptions(){
         if(!cameraReady||!capture.isEnabled()||resultView.getVisibility()==View.VISIBLE) return;
+        LinearLayout options=new LinearLayout(this);
+        options.setOrientation(LinearLayout.VERTICAL);
+        options.setPadding(dp(24),dp(8),dp(24),dp(12));
+        TextView durationLabel=label("Tempo de captura",14);
+        options.addView(durationLabel);
+        Spinner duration=timeLapsePicker(options,TIME_LAPSE_MINUTES," min",timeLapseDurationIndex);
+        durationLabel.setLabelFor(duration.getId());
+        TextView stackLabel=label("Fotos por quadro do vídeo",14);
+        options.addView(stackLabel);
+        int selected=0;
+        for(int i=0;i<TIME_LAPSE_STACKS.length;i++) if(TIME_LAPSE_STACKS[i]==timeLapseStack) selected=i;
+        Spinner stackSize=timeLapsePicker(options,TIME_LAPSE_STACKS," fotos",selected);
+        stackLabel.setLabelFor(stackSize.getId());
+        options.addView(label("Combinar mais fotos por quadro pode deixar o vídeo mais curto.",13));
         new android.app.AlertDialog.Builder(this).setTitle("Time-lapse do céu")
-            .setItems(new String[]{"5 minutos","10 minutos","20 minutos"},(dialog,choice)->{
-                int minutes=new int[]{5,10,20}[choice];
+            .setView(options)
+            .setNegativeButton("Voltar",null)
+            .setPositiveButton("Iniciar",(dialog,choice)->{
+                if(!cameraReady||!capture.isEnabled()||resultView.getVisibility()==View.VISIBLE) return;
+                timeLapseDurationIndex=duration.getSelectedItemPosition();
+                int minutes=TIME_LAPSE_MINUTES[timeLapseDurationIndex];
+                timeLapseStack=TIME_LAPSE_STACKS[stackSize.getSelectedItemPosition()];
                 skyFocus=true;
                 zoomSteps=0;
                 updateZoomLabel();
@@ -334,9 +356,22 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
                 capture.setText("Parar time-lapse");
                 capture.setCompoundDrawablesRelativeWithIntrinsicBounds(0,0,0,0);
                 timeLapseActive=true;
-                status.setText("Apoie o celular · "+TIME_LAPSE_STACK+" fotos por quadro");
+                status.setText("Apoie o celular · "+timeLapseStack+" fotos por quadro");
                 worker.post(()->beginTimeLapse(minutes));
-            }).setNegativeButton("Voltar",null).show();
+            }).show();
+    }
+
+    private Spinner timeLapsePicker(LinearLayout layout,int[] values,String suffix,int selected){
+        String[] labels=new String[values.length];
+        for(int i=0;i<labels.length;i++) labels[i]=values[i]+suffix;
+        ArrayAdapter<String> adapter=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,labels);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        Spinner picker=new Spinner(this);
+        picker.setId(View.generateViewId());
+        picker.setAdapter(adapter);
+        picker.setSelection(selected);
+        layout.addView(picker,new LinearLayout.LayoutParams(-1,dp(48)));
+        return picker;
     }
 
     private void beginTimeLapse(int minutes){
@@ -724,7 +759,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             if (stack==null) stack=new SkyStack(pixels,w,h);
             else if (w==stack.width&&h==stack.height) stack.add(pixels);
         }
-        if (++captured<(timeLapseActive?TIME_LAPSE_STACK:frameCount)&&(!timeLapseActive||!stopTimeLapse)) requestFrame();
+        if (++captured<(timeLapseActive?timeLapseStack:frameCount)&&(!timeLapseActive||!stopTimeLapse)) requestFrame();
         else finishSequence();
     }
 
