@@ -7,7 +7,6 @@ import android.content.ContentResolver;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
-import android.database.Cursor;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -235,25 +234,27 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         zoomValue.setText(zoomSteps==0?"1×":String.format(java.util.Locale.forLanguageTag("pt-BR"),"%.1f×",1f+zoomSteps/10f));
     }
 
-    @Override public boolean onKeyDown(int key,KeyEvent event){
-        if((key==KeyEvent.KEYCODE_VOLUME_UP||key==KeyEvent.KEYCODE_VOLUME_DOWN)&&canAdjustZoom()){
-            changeZoom(zoomSteps+(key==KeyEvent.KEYCODE_VOLUME_UP?2:-2));
+    @Override public boolean dispatchKeyEvent(KeyEvent event){
+        int key=event.getKeyCode();
+        if((key==KeyEvent.KEYCODE_VOLUME_UP||key==KeyEvent.KEYCODE_VOLUME_DOWN)
+                &&canAdjustZoom()){
+            if(event.getAction()==KeyEvent.ACTION_DOWN)
+                changeZoom(zoomSteps+(key==KeyEvent.KEYCODE_VOLUME_UP?2:-2));
             return true;
         }
-        return super.onKeyDown(key,event);
-    }
-
-    @Override public boolean onKeyUp(int key,KeyEvent event){
-        if((key==KeyEvent.KEYCODE_VOLUME_UP||key==KeyEvent.KEYCODE_VOLUME_DOWN)&&canAdjustZoom()) return true;
-        return super.onKeyUp(key,event);
+        return super.dispatchKeyEvent(event);
     }
 
     private void applyZoom(CaptureRequest.Builder request){
-        // Keep the crop on the selected rear camera for both preview and JPEG.
+        float ratio=1f+zoomSteps/10f;
+        Range<Float> nativeRange=characteristics.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
+        if(nativeRange!=null&&nativeRange.contains(1f)){
+            request.set(CaptureRequest.CONTROL_ZOOM_RATIO,nativeRange.clamp(ratio));
+            return;
+        }
         if(zoomSteps==0) return;
         Rect sensor=characteristics.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
         if(sensor==null) return;
-        float ratio=1f+zoomSteps/10f;
         int halfWidth=Math.max(1,Math.round(sensor.width()/(2*ratio)));
         int halfHeight=Math.max(1,Math.round(sensor.height()/(2*ratio)));
         request.set(CaptureRequest.SCALER_CROP_REGION,new Rect(sensor.centerX()-halfWidth,
@@ -413,7 +414,9 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             }
             if (selected==null) throw new IllegalStateException("Câmera traseira indisponível.");
             Float maxDigital=characteristics.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
-            int supportedSteps=maxDigital==null?0:Math.max(0,(int)((Math.min(10f,maxDigital)-1f)*10f));
+            Range<Float> zoomRange=characteristics.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
+            float limit=zoomRange!=null&&zoomRange.contains(1f)?zoomRange.getUpper():maxDigital==null?1f:maxDigital;
+            int supportedSteps=Math.max(0,(int)Math.floor((Math.min(10f,limit)-1f)*10f+0.0001f));
             zoomSteps=Math.min(zoomSteps,supportedSteps);
             runOnUiThread(()->{
                 maxZoomSteps=supportedSteps;
@@ -576,7 +579,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             return;
         }
         note("Processando a foto final…",false);
-        Bitmap finalPhoto=render(completed.accepted>1?completed.finish():completed.reference,completed);
+        Bitmap finalPhoto=render(completed.accepted>1?completed.finish(skyFocus):completed.reference,completed);
         int accepted=completed.accepted;
         runOnUiThread(()->{
             if(destroyed) { finalPhoto.recycle(); return; }
@@ -629,42 +632,17 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     }
 
     private void openGallery(){
-        worker.post(()->{
-            java.util.ArrayList<Uri> uris=new java.util.ArrayList<>();
-            java.util.ArrayList<String> titles=new java.util.ArrayList<>();
-            Uri images=MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-            try(Cursor rows=getContentResolver().query(images,
-                    new String[]{"_id","_display_name"},"relative_path=? AND is_pending=0",
-                    new String[]{"Pictures/CosmoCam/"},"date_added DESC")){
-                if(rows!=null) while(rows.moveToNext()){
-                    uris.add(android.content.ContentUris.withAppendedId(images,rows.getLong(0)));
-                    titles.add(rows.getString(1));
-                }
-            } catch(Exception failure) { /* report empty gallery or open system viewer */ }
-            runOnUiThread(()->{
-                if(destroyed||!resumed) return;
-                android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(this).setTitle("Galeria CosmoCam");
-                if(titles.isEmpty()) dialog.setMessage("As fotos que você salvar no CosmoCam aparecem aqui.");
-                else dialog.setItems(titles.toArray(new String[0]),(choice,index)->{
-                    Uri image=uris.get(index);
-                    Intent view=new Intent(Intent.ACTION_VIEW).setDataAndType(image,"image/jpeg")
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    try { startActivity(view); }
-                    catch(android.content.ActivityNotFoundException unavailable){
-                        ImageView photo=new ImageView(this);
-                        photo.setAdjustViewBounds(true);
-                        photo.setImageURI(image);
-                        new android.app.AlertDialog.Builder(this).setView(photo).setPositiveButton("Fechar",null).show();
-                    }
-                });
-                dialog.setNeutralButton("Galeria do celular",(ignored,button)->{
-                    try { startActivity(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")); }
-                    catch(android.content.ActivityNotFoundException unavailable) {
-                        Toast.makeText(this,"Galeria do sistema indisponível.",Toast.LENGTH_SHORT).show();
-                    }
-                }).setPositiveButton("Fechar",null).show();
-            });
-        });
+        Intent xiaomiGallery=getPackageManager().getLaunchIntentForPackage("com.miui.gallery");
+        Intent gallery=Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_GALLERY);
+        Intent photoPicker=new Intent(Intent.ACTION_GET_CONTENT).setType("image/*");
+        for(Intent intent:new Intent[]{xiaomiGallery,gallery,photoPicker}){
+            if(intent==null) continue;
+            try { startActivity(intent); return; }
+            catch(android.content.ActivityNotFoundException|SecurityException unavailable) {
+                // Try the next installed gallery entry point.
+            }
+        }
+        Toast.makeText(this,"Nenhum aplicativo de galeria disponível.",Toast.LENGTH_SHORT).show();
     }
 
     private void save(Bitmap bitmap) throws Exception {

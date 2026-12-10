@@ -48,6 +48,14 @@ final class SkyStack {
                 if (error < best) { best = error; dx = x; dy = y; }
             }
             if (best > count * 130 || Math.abs(dx) == 12 || Math.abs(dy) == 12) return false;
+            int referenceDetail=0, alignedDetail=0;
+            for(int k=0;k<count;k++){
+                int p=points[k];
+                int baseline=contrast(reference,p);
+                referenceDetail+=baseline;
+                alignedDetail+=Math.max(0,Math.min(baseline*2,contrast(pixels,p+dy*width+dx)));
+            }
+            if(alignedDetail*4<referenceDetail*3) return false;
             accumulate(pixels, dx, dy);
         }
         accepted++;
@@ -76,13 +84,39 @@ final class SkyStack {
         }
     }
 
-    int[] finish() {
+    int[] finish(boolean sky) {
         int[] pixels = new int[reference.length];
         for (int i = 0; i < pixels.length; i++) {
             int n = counts[i];
             pixels[i] = 0xff000000 | ((red[i] + n / 2) / n << 16)
                     | ((green[i] + n / 2) / n << 8) | (blue[i] + n / 2) / n;
         }
+        if(!sky) {
+            int[] previous=new int[width];
+            int[] current=new int[width];
+            System.arraycopy(pixels,0,previous,0,width);
+            for(int y=1;y<height-1;y++){
+                int start=y*width;
+                System.arraycopy(pixels,start,current,0,width);
+                for(int x=1;x<width-1;x++){
+                    int p=current[x], luma=light(p);
+                    int near=(light(current[x-1])+light(current[x+1])+light(previous[x])
+                            +light(pixels[start+width+x]))/4;
+                    int edge=luma-near;
+                    if(luma<36||luma>238||Math.abs(edge)<8) continue;
+                    int detail=Math.max(-5,Math.min(5,edge/5));
+                    pixels[start+x]=0xff000000|(adjust(p>>16,detail)<<16)
+                            |(adjust(p>>8,detail)<<8)|adjust(p,detail);
+                }
+                int[] reuse=previous;
+                previous=current;
+                current=reuse;
+            }
+        }
         return pixels;
+    }
+
+    private static int adjust(int channel,int detail){
+        return Math.max(0,Math.min(255,(channel&255)+detail));
     }
 }
