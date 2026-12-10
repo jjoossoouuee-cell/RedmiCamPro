@@ -14,6 +14,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.ImageFormat;
 import android.graphics.Matrix;
+import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
 import android.hardware.camera2.*;
 import android.hardware.camera2.params.StreamConfigurationMap;
@@ -39,6 +40,11 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     private ImageView resultView;
     private Button capture, saveButton, gallery, focusButton, exposureButton, framesButton;
     private ProgressBar progress;
+    private SeekBar zoomSlider;
+    private Button zoomValue;
+    private LinearLayout zoomControls;
+    private volatile int zoomSteps;
+    private int maxZoomSteps;
     private TextView status;
     private HandlerThread thread;
     private Handler worker;
@@ -91,6 +97,30 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         resultView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         resultView.setVisibility(View.GONE);
         frame.addView(resultView,new FrameLayout.LayoutParams(-1,-1));
+        zoomControls=new LinearLayout(this);
+        zoomControls.setGravity(Gravity.CENTER_VERTICAL);
+        zoomControls.setPadding(dp(6),0,dp(6),0);
+        zoomControls.setBackground(card(0xe817243a,16));
+        zoomValue=button("1×",false);
+        zoomValue.setContentDescription("Voltar para zoom de uma vez");
+        zoomValue.setOnClickListener(v->changeZoom(0));
+        zoomControls.addView(zoomValue,new LinearLayout.LayoutParams(dp(58),dp(42)));
+        zoomSlider=new SeekBar(this);
+        zoomSlider.setContentDescription("Zoom da câmera");
+        zoomSlider.setMax(0);
+        zoomSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        zoomSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        zoomSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            @Override public void onProgressChanged(SeekBar slider,int steps,boolean fromUser){
+                if(fromUser)changeZoom(steps);
+            }
+            @Override public void onStartTrackingTouch(SeekBar slider){}
+            @Override public void onStopTrackingTouch(SeekBar slider){}
+        });
+        zoomControls.addView(zoomSlider,new LinearLayout.LayoutParams(0,dp(42),1));
+        FrameLayout.LayoutParams zoomParams=new FrameLayout.LayoutParams(-1,dp(46),Gravity.BOTTOM);
+        zoomParams.setMargins(dp(10),0,dp(10),dp(10));
+        frame.addView(zoomControls,zoomParams);
         LinearLayout.LayoutParams frameParams=new LinearLayout.LayoutParams(-1,0,1);
         frameParams.setMargins(0,dp(6),0,dp(8));
         layout.addView(frame,frameParams);
@@ -138,6 +168,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         saveParams.leftMargin=dp(8);
         actions.addView(saveButton,saveParams);
         layout.addView(actions);
+        setControlsEnabled(false);
         setContentView(layout);
         if (checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.CAMERA},1);
@@ -179,6 +210,54 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
 
     private void setControlsEnabled(boolean enabled) {
         for(Button control:new Button[]{focusButton,exposureButton,framesButton}) control.setEnabled(enabled);
+        zoomSlider.setEnabled(enabled&&maxZoomSteps>0);
+        zoomValue.setEnabled(enabled&&maxZoomSteps>0);
+    }
+
+    private boolean canAdjustZoom(){
+        return resumed&&cameraReady&&capture.isEnabled()&&resultView.getVisibility()!=View.VISIBLE&&maxZoomSteps>0;
+    }
+
+    private void changeZoom(int steps){
+        if(!canAdjustZoom()) return;
+        int next=Math.max(0,Math.min(maxZoomSteps,steps));
+        if(next==zoomSteps) return;
+        zoomSteps=next;
+        updateZoomLabel();
+        worker.removeCallbacks(refreshZoom);
+        worker.postDelayed(refreshZoom,45);
+    }
+
+    private final Runnable refreshZoom=this::startPreview;
+
+    private void updateZoomLabel(){
+        zoomSlider.setProgress(zoomSteps);
+        zoomValue.setText(zoomSteps==0?"1×":String.format(java.util.Locale.forLanguageTag("pt-BR"),"%.1f×",1f+zoomSteps/10f));
+    }
+
+    @Override public boolean onKeyDown(int key,KeyEvent event){
+        if((key==KeyEvent.KEYCODE_VOLUME_UP||key==KeyEvent.KEYCODE_VOLUME_DOWN)&&canAdjustZoom()){
+            changeZoom(zoomSteps+(key==KeyEvent.KEYCODE_VOLUME_UP?2:-2));
+            return true;
+        }
+        return super.onKeyDown(key,event);
+    }
+
+    @Override public boolean onKeyUp(int key,KeyEvent event){
+        if((key==KeyEvent.KEYCODE_VOLUME_UP||key==KeyEvent.KEYCODE_VOLUME_DOWN)&&canAdjustZoom()) return true;
+        return super.onKeyUp(key,event);
+    }
+
+    private void applyZoom(CaptureRequest.Builder request){
+        // Keep the crop on the selected rear camera for both preview and JPEG.
+        if(zoomSteps==0) return;
+        Rect sensor=characteristics.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE);
+        if(sensor==null) return;
+        float ratio=1f+zoomSteps/10f;
+        int halfWidth=Math.max(1,Math.round(sensor.width()/(2*ratio)));
+        int halfHeight=Math.max(1,Math.round(sensor.height()/(2*ratio)));
+        request.set(CaptureRequest.SCALER_CROP_REGION,new Rect(sensor.centerX()-halfWidth,
+                sensor.centerY()-halfHeight,sensor.centerX()+halfWidth,sensor.centerY()+halfHeight));
     }
 
     private void showFocusOptions() {
@@ -266,6 +345,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             CaptureRequest.Builder request=device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
             request.addTarget(previewSurface);
             applyFocus(request);
+            applyZoom(request);
             session.setRepeatingRequest(request.build(),null,worker);
         } catch(CameraAccessException|IllegalStateException failure) {
             note("Falha na prévia.",false);
@@ -332,6 +412,14 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
                 if (area>largest) { selected=id; largest=area; characteristics=candidate; }
             }
             if (selected==null) throw new IllegalStateException("Câmera traseira indisponível.");
+            Float maxDigital=characteristics.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
+            int supportedSteps=maxDigital==null?0:Math.max(0,(int)((Math.min(10f,maxDigital)-1f)*10f));
+            zoomSteps=Math.min(zoomSteps,supportedSteps);
+            runOnUiThread(()->{
+                maxZoomSteps=supportedSteps;
+                zoomSlider.setMax(supportedSteps);
+                updateZoomLabel();
+            });
             StreamConfigurationMap streams = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
             if (streams==null) throw new IllegalStateException("Sem formatos de captura.");
             Size jpeg = null;
@@ -401,7 +489,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         stack=null;
         int token=++sequence;
         note("Segure firme · preparando captura",false);
-        worker.postDelayed(() -> { if (token==sequence&&shooting) requestFrame(); },600);
+        worker.postDelayed(() -> { if (token==sequence&&shooting) requestFrame(); },skyFocus?2000:600);
     }
 
     private void requestFrame() {
@@ -412,6 +500,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             request.addTarget(reader.getSurface());
             request.set(CaptureRequest.JPEG_QUALITY,(byte)95);
             applyFocus(request);
+            applyZoom(request);
             Range<Long> exposure=manualExposureRange();
             Range<Integer> iso=characteristics.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE);
             long requested=selectedExposure>0&&exposure!=null?exposure.clamp(selectedExposure):0;
@@ -496,6 +585,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             pendingSave=true;
             resultView.setImageBitmap(combined);
             resultView.setVisibility(View.VISIBLE);
+            zoomControls.setVisibility(View.GONE);
             progress.setVisibility(View.GONE);
             saveButton.setVisibility(View.VISIBLE);
             saveButton.setEnabled(true);
@@ -508,6 +598,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     private void resetResult() {
         resultView.setImageDrawable(null);
         resultView.setVisibility(View.GONE);
+        zoomControls.setVisibility(View.VISIBLE);
         if(combined!=null) { combined.recycle(); combined=null; }
         pendingSave=false;
         saveButton.setVisibility(View.GONE);
@@ -605,6 +696,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             if (destroyed||!resumed) return;
             if (resultView.getVisibility()!=View.VISIBLE) status.setText(message);
             if (ready) cameraReady=true;
+            if (ready&&resultView.getVisibility()!=View.VISIBLE) setControlsEnabled(true);
             if (resultView.getVisibility()!=View.VISIBLE) capture.setEnabled(ready);
         });
     }
