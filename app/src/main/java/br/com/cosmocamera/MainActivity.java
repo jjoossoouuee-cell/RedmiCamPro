@@ -3,6 +3,7 @@ package br.com.cosmocamera;
 import android.Manifest;
 import android.app.Activity;
 import android.content.ContentValues;
+import android.content.ContentResolver;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -11,6 +12,7 @@ import android.graphics.ImageFormat;
 import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
 import android.hardware.camera2.*;
+import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.Image;
 import android.media.ImageReader;
 import android.net.Uri;
@@ -173,7 +175,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
                 if (area>largest) { selected=id; largest=area; characteristics=candidate; }
             }
             if (selected==null) throw new IllegalStateException("Câmera traseira indisponível.");
-            var streams = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
+            StreamConfigurationMap streams = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
             if (streams==null) throw new IllegalStateException("Sem formatos de captura.");
             Size jpeg = null;
             for (Size size : streams.getOutputSizes(ImageFormat.JPEG)) {
@@ -368,7 +370,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         values.put(MediaStore.Images.Media.MIME_TYPE,"image/jpeg");
         values.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/CosmoCam");
         values.put(MediaStore.Images.Media.IS_PENDING,1);
-        var resolver=getContentResolver();
+        ContentResolver resolver=getContentResolver();
         Uri uri=resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
         if(uri==null) throw new IllegalStateException("Galeria indisponível");
         try {
