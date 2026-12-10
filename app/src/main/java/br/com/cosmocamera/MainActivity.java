@@ -4,6 +4,10 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.content.ContentResolver;
+import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
+import android.database.Cursor;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -28,20 +32,27 @@ import java.io.OutputStream;
 import java.nio.ByteBuffer;
 
 public final class MainActivity extends Activity implements TextureView.SurfaceTextureListener {
-    private static final int FRAMES = 12;
+    private static final long[] EXPOSURES = {500_000_000L,1_000_000_000L,2_000_000_000L,
+            4_000_000_000L,8_000_000_000L,15_000_000_000L,30_000_000_000L};
+    private static final int BACKGROUND=0xff080e1c, PANEL=0xff17243a, ACCENT=0xffc7eaff;
     private TextureView preview;
     private ImageView resultView;
-    private Button capture, compare;
+    private Button capture, saveButton, gallery, focusButton, exposureButton, framesButton;
+    private ProgressBar progress;
     private TextView status;
     private HandlerThread thread;
     private Handler worker;
     private CameraDevice device;
     private CameraCaptureSession session;
-    private CameraCharacteristics characteristics;
+    private volatile CameraCharacteristics characteristics;
     private ImageReader reader;
     private Surface previewSurface;
-    private Bitmap original, combined;
-    private boolean showingOriginal, shooting;
+    private Bitmap combined;
+    private volatile boolean skyFocus;
+    private boolean pendingSave, cameraReady;
+    private long selectedExposure;
+    private int frameCount=12;
+    private boolean shooting;
     private volatile boolean resumed, destroyed;
     private int sequence, captured, orientation;
     private SkyStack stack;
@@ -54,51 +65,79 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
 
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setBackgroundColor(Color.rgb(13, 18, 33));
-        layout.setPadding(dp(16), dp(12), dp(16), dp(12));
-        layout.setOnApplyWindowInsetsListener((view, insets) -> {
-            android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars());
-            view.setPadding(dp(16)+bars.left, dp(12)+bars.top, dp(16)+bars.right, dp(12)+bars.bottom);
+        layout.setBackgroundColor(BACKGROUND);
+        layout.setOnApplyWindowInsetsListener((view,insets) -> {
+            android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars());
+            view.setPadding(dp(16)+bars.left,dp(10)+bars.top,dp(12)+bars.right,dp(10)+bars.bottom);
             return insets;
         });
-        TextView title = label("CosmoCam", 27);
-        layout.addView(title);
-        FrameLayout frame = new FrameLayout(this);
-        preview = new TextureView(this);
+        LinearLayout header=new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title=label("CosmoCam",26);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        header.addView(title,new LinearLayout.LayoutParams(0,dp(54),1));
+        gallery=button("Galeria",false);
+        gallery.setOnClickListener(v -> openGallery());
+        header.addView(gallery,new LinearLayout.LayoutParams(-2,dp(44)));
+        layout.addView(header);
+        FrameLayout frame=new FrameLayout(this);
+        frame.setBackground(card(Color.BLACK,20));
+        frame.setClipToOutline(true);
+        preview=new TextureView(this);
         preview.setSurfaceTextureListener(this);
-        frame.addView(preview, new FrameLayout.LayoutParams(-1,-1));
-        resultView = new ImageView(this);
+        frame.addView(preview,new FrameLayout.LayoutParams(-1,-1));
+        resultView=new ImageView(this);
         resultView.setBackgroundColor(Color.BLACK);
         resultView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         resultView.setVisibility(View.GONE);
-        frame.addView(resultView, new FrameLayout.LayoutParams(-1,-1));
-        layout.addView(frame, new LinearLayout.LayoutParams(-1,0,1));
-        status = label("Apoie o celular e aponte para o céu.", 15);
+        frame.addView(resultView,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout.LayoutParams frameParams=new LinearLayout.LayoutParams(-1,0,1);
+        frameParams.setMargins(0,dp(6),0,dp(8));
+        layout.addView(frame,frameParams);
+        status=label("Aponte a câmera e mantenha o celular firme.",14);
+        status.setTextColor(0xffc4d4eb);
         layout.addView(status);
-        compare = new Button(this);
-        compare.setText("Ver foto original");
-        compare.setVisibility(View.GONE);
-        compare.setOnClickListener(v -> {
-            showingOriginal = !showingOriginal;
-            resultView.setImageBitmap(showingOriginal ? original : combined);
-            compare.setText(showingOriginal ? "Ver foto empilhada" : "Ver foto original");
-        });
-        layout.addView(compare);
-        capture = new Button(this);
-        capture.setText("Capturar céu");
+        progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        progress.setVisibility(View.GONE);
+        layout.addView(progress,new LinearLayout.LayoutParams(-1,dp(5)));
+        LinearLayout controls=new LinearLayout(this);
+        focusButton=button("Foco: auto",false);
+        focusButton.setOnClickListener(v -> showFocusOptions());
+        exposureButton=button("Exp.: auto",false);
+        exposureButton.setOnClickListener(v -> showExposureOptions());
+        framesButton=button("12 fotos",false);
+        framesButton.setOnClickListener(v -> showFrameOptions());
+        for(Button control:new Button[]{focusButton,exposureButton,framesButton}){
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(44),1);
+            params.setMargins(dp(2),dp(4),dp(2),dp(4));
+            controls.addView(control,params);
+        }
+        layout.addView(controls);
+        LinearLayout actions=new LinearLayout(this);
+        capture=button("Capturar",true);
         capture.setEnabled(false);
         capture.setOnClickListener(v -> {
-            if (resultView.getVisibility()==View.VISIBLE) {
-                resultView.setVisibility(View.GONE);
-                compare.setVisibility(View.GONE);
-                capture.setText("Capturar céu");
-                status.setText("Apoie o celular e aponte para o céu.");
+            if(resultView.getVisibility()==View.VISIBLE) {
+                if(pendingSave) {
+                    new android.app.AlertDialog.Builder(this).setMessage("Descartar o resultado sem salvar?")
+                        .setPositiveButton("Descartar",(dialog,which)->resetResult())
+                        .setNegativeButton("Voltar",null).show();
+                } else resetResult();
                 return;
             }
+            setControlsEnabled(false);
             capture.setEnabled(false);
             worker.post(this::startSequence);
         });
-        layout.addView(capture);
+        actions.addView(capture,new LinearLayout.LayoutParams(1,dp(52),1));
+        saveButton=button("Salvar foto",true);
+        saveButton.setVisibility(View.GONE);
+        saveButton.setOnClickListener(v -> saveResult());
+        LinearLayout.LayoutParams saveParams=new LinearLayout.LayoutParams(1,dp(52),1);
+        saveParams.leftMargin=dp(8);
+        actions.addView(saveButton,saveParams);
+        layout.addView(actions);
         setContentView(layout);
         if (checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.CAMERA},1);
@@ -116,6 +155,123 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         return view;
     }
 
+    private GradientDrawable card(int color,int radius) {
+        GradientDrawable shape=new GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dp(radius));
+        return shape;
+    }
+
+    private Button button(String title,boolean primary) {
+        Button button=new Button(this);
+        button.setAllCaps(false);
+        button.setText(title);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP,13);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setPadding(dp(6),0,dp(6),0);
+        button.setTextColor(primary?BACKGROUND:ACCENT);
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x337296b5),
+                card(primary?ACCENT:PANEL,14),null));
+        return button;
+    }
+
+    private void setControlsEnabled(boolean enabled) {
+        for(Button control:new Button[]{focusButton,exposureButton,framesButton}) control.setEnabled(enabled);
+    }
+
+    private void showFocusOptions() {
+        new android.app.AlertDialog.Builder(this).setTitle("Foco")
+            .setSingleChoiceItems(new String[]{"Automático · objetos próximos e paisagens","Céu · foco no infinito"},skyFocus?1:0,
+                (dialog,choice)->{
+                    skyFocus=choice==1;
+                    focusButton.setText(skyFocus?"Foco: céu":"Foco: auto");
+                    worker.post(this::startPreview);
+                    dialog.dismiss();
+                }).setNegativeButton("Fechar",null).show();
+    }
+
+    private Range<Long> manualExposureRange() {
+        CameraCharacteristics camera=characteristics;
+        if(camera==null) return null;
+        int[] caps=camera.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES);
+        if(caps!=null) for(int cap:caps) {
+            if(cap==CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR
+                    &&camera.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)!=null)
+                return camera.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE);
+        }
+        return null;
+    }
+
+    private String exposureLabel(long ns) {
+        if(ns==0) return "Auto";
+        return ns==500_000_000L?"½ s":(ns/1_000_000_000L)+" s";
+    }
+
+    private void showExposureOptions() {
+        Range<Long> range=manualExposureRange();
+        java.util.ArrayList<Long> times=new java.util.ArrayList<>();
+        times.add(0L);
+        if(range!=null) for(long time:EXPOSURES) if(range.contains(time)) times.add(time);
+        if(times.size()==1) {
+            new android.app.AlertDialog.Builder(this).setTitle("Exposição automática")
+                .setMessage("Esta câmera não libera exposições manuais de ½ s ou mais para o app. Aumente a quantidade de fotos para combinar mais quadros.")
+                .setPositiveButton("OK",null).show();
+            return;
+        }
+        String[] names=new String[times.size()];
+        for(int i=0;i<names.length;i++) names[i]=exposureLabel(times.get(i));
+        new android.app.AlertDialog.Builder(this).setTitle("Exposição por foto")
+            .setSingleChoiceItems(names,Math.max(0,times.indexOf(selectedExposure)),(dialog,choice)->{
+                selectedExposure=times.get(choice);
+                exposureButton.setText("Exp.: "+exposureLabel(selectedExposure));
+                dialog.dismiss();
+            }).setNegativeButton("Fechar",null).show();
+    }
+
+    private void showFrameOptions() {
+        int[] counts={6,12,24,36};
+        String[] labels={"6 fotos","12 fotos","24 fotos","36 fotos"};
+        int selected=0;
+        for(int i=0;i<counts.length;i++) if(counts[i]==frameCount) selected=i;
+        new android.app.AlertDialog.Builder(this).setTitle("Fotos por captura")
+            .setSingleChoiceItems(labels,selected,(dialog,choice)->{
+                frameCount=counts[choice];
+                framesButton.setText(labels[choice]);
+                dialog.dismiss();
+            }).setNegativeButton("Fechar",null).show();
+    }
+
+    private void applyFocus(CaptureRequest.Builder request) {
+        Float distance=characteristics.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);
+        int[] modes=characteristics.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);
+        if(modes==null) return;
+        if(skyFocus&&distance!=null&&distance>0) for(int mode:modes) {
+            if(mode==CaptureRequest.CONTROL_AF_MODE_OFF) {
+                request.set(CaptureRequest.CONTROL_AF_MODE,mode);
+                request.set(CaptureRequest.LENS_FOCUS_DISTANCE,0f);
+                return;
+            }
+        }
+        for(int mode:modes) if(mode==CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE) {
+            request.set(CaptureRequest.CONTROL_AF_MODE,mode);
+            return;
+        }
+    }
+
+    private void startPreview() {
+        if(session==null||device==null||shooting) return;
+        try {
+            CaptureRequest.Builder request=device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
+            request.addTarget(previewSurface);
+            applyFocus(request);
+            session.setRepeatingRequest(request.build(),null,worker);
+        } catch(CameraAccessException|IllegalStateException failure) {
+            note("Falha na prévia.",false);
+        }
+    }
+
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
@@ -124,6 +280,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
 
     @Override protected void onPause() {
         resumed = false;
+        cameraReady=false;
         worker.post(this::closeCamera);
         super.onPause();
     }
@@ -222,15 +379,8 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
                 @Override public void onConfigured(CameraCaptureSession configured) {
                     if (device!=current||!resumed) { configured.close(); return; }
                     session=configured;
-                    try {
-                        CaptureRequest.Builder request=device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
-                        request.addTarget(previewSurface);
-                        session.setRepeatingRequest(request.build(),null,worker);
-                        note("Apoie o celular e toque em Capturar céu.",true);
-                    } catch(CameraAccessException failure) {
-                        closeCamera();
-                        note("Falha na prévia.",false);
-                    }
+                    startPreview();
+                    note("Aponte a câmera e mantenha o celular firme.",true);
                 }
                 @Override public void onConfigureFailed(CameraCaptureSession failed) {
                     if (device==current) { closeCamera(); note("Formato de câmera indisponível.",false); }
@@ -261,25 +411,23 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             CaptureRequest.Builder request=device.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE);
             request.addTarget(reader.getSurface());
             request.set(CaptureRequest.JPEG_QUALITY,(byte)95);
-            Float focus=characteristics.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);
-            if (focus!=null&&focus>0) {
-                request.set(CaptureRequest.CONTROL_AF_MODE,CaptureRequest.CONTROL_AF_MODE_OFF);
-                request.set(CaptureRequest.LENS_FOCUS_DISTANCE,0f);
-            }
-            Range<Long> exposure=characteristics.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE);
+            applyFocus(request);
+            Range<Long> exposure=manualExposureRange();
             Range<Integer> iso=characteristics.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE);
-            int[] caps=characteristics.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES);
-            boolean manual=false;
-            if (caps!=null) for (int cap:caps) manual|=cap==CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR;
-            if (manual&&exposure!=null&&iso!=null) {
-                long time=exposure.clamp(2_000_000_000L);
+            long requested=selectedExposure>0&&exposure!=null?exposure.clamp(selectedExposure):0;
+            if(requested>0&&iso!=null) {
                 request.set(CaptureRequest.CONTROL_AE_MODE,CaptureRequest.CONTROL_AE_MODE_OFF);
-                request.set(CaptureRequest.SENSOR_EXPOSURE_TIME,time);
-                request.set(CaptureRequest.SENSOR_SENSITIVITY,iso.clamp(1000));
+                request.set(CaptureRequest.SENSOR_EXPOSURE_TIME,requested);
+                request.set(CaptureRequest.SENSOR_SENSITIVITY,iso.clamp(800));
             } else if (Boolean.TRUE.equals(characteristics.get(CameraCharacteristics.CONTROL_AE_LOCK_AVAILABLE))) {
                 request.set(CaptureRequest.CONTROL_AE_LOCK,true);
             }
-            note("Capturando "+(frame+1)+"/"+FRAMES+" · mantenha o celular parado",false);
+            runOnUiThread(()->{
+                progress.setVisibility(View.VISIBLE);
+                progress.setMax(frameCount);
+                progress.setProgress(frame);
+            });
+            note("Foto "+(frame+1)+"/"+frameCount+" · mantenha o celular parado",false);
             session.capture(request.build(),new CameraCaptureSession.CaptureCallback() {
                 @Override public void onCaptureFailed(CameraCaptureSession source,CaptureRequest failed,CaptureFailure reason) {
                     if (shooting&&sequence==token&&captured==frame) finishSequence();
@@ -287,7 +435,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             },worker);
             worker.postDelayed(() -> {
                 if (shooting&&sequence==token&&captured==frame) finishSequence();
-            },10000);
+            },Math.max(10000,requested/1_000_000L+8000));
         } catch(Exception failure) {
             finishSequence();
         }
@@ -316,7 +464,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             if (stack==null) stack=new SkyStack(pixels,w,h);
             else if (w==stack.width&&h==stack.height) stack.add(pixels);
         }
-        if (++captured<FRAMES) requestFrame();
+        if (++captured<frameCount) requestFrame();
         else finishSequence();
     }
 
@@ -333,34 +481,98 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         shooting=false;
         SkyStack completed=stack;
         stack=null;
-        if (completed==null) { note("Nenhuma foto recebida. Tente novamente.",session!=null); return; }
-        note("Preparando foto para a galeria…",false);
-        Bitmap single=render(completed.reference,completed);
-        Bitmap finalPhoto=completed.accepted>1?render(completed.finish(),completed):single;
-        String feedback;
-        try {
-            save(finalPhoto);
-            feedback=completed.accepted>1 ? completed.accepted+" quadros combinados · foto salva na galeria"
-                    : "Uma foto salva · quadros insuficientes para empilhar";
-        } catch(Exception failure) {
-            feedback="A foto ficou disponível na prévia. Falha ao salvar na galeria.";
+        if(completed==null) {
+            runOnUiThread(()->{progress.setVisibility(View.GONE);setControlsEnabled(true);});
+            note("Nenhuma foto recebida. Tente novamente.",session!=null);
+            return;
         }
-        final String message=feedback;
-        runOnUiThread(() -> {
-            if (destroyed) { if(single!=finalPhoto) single.recycle(); finalPhoto.recycle(); return; }
-            resultView.setImageDrawable(null);
-            if (original!=null&&original!=combined) original.recycle();
-            if (combined!=null) combined.recycle();
-            original=single;
+        note("Processando a foto final…",false);
+        Bitmap finalPhoto=render(completed.accepted>1?completed.finish():completed.reference,completed);
+        int accepted=completed.accepted;
+        runOnUiThread(()->{
+            if(destroyed) { finalPhoto.recycle(); return; }
+            if(combined!=null) combined.recycle();
             combined=finalPhoto;
-            showingOriginal=false;
+            pendingSave=true;
             resultView.setImageBitmap(combined);
             resultView.setVisibility(View.VISIBLE);
-            compare.setText("Ver foto original");
-            compare.setVisibility(completed.accepted>1?View.VISIBLE:View.GONE);
-            status.setText(message);
+            progress.setVisibility(View.GONE);
+            saveButton.setVisibility(View.VISIBLE);
+            saveButton.setEnabled(true);
+            status.setText(accepted>1?accepted+" fotos combinadas · resultado pronto":"1 foto aproveitada · resultado pronto");
             capture.setText("Nova captura");
             capture.setEnabled(true);
+        });
+    }
+
+    private void resetResult() {
+        resultView.setImageDrawable(null);
+        resultView.setVisibility(View.GONE);
+        if(combined!=null) { combined.recycle(); combined=null; }
+        pendingSave=false;
+        saveButton.setVisibility(View.GONE);
+        capture.setText("Capturar");
+        capture.setEnabled(cameraReady);
+        setControlsEnabled(true);
+        status.setText("Aponte a câmera e mantenha o celular firme.");
+    }
+
+    private void saveResult(){
+        if(combined==null||!pendingSave) return;
+        Bitmap image=combined;
+        capture.setEnabled(false);
+        saveButton.setEnabled(false);
+        worker.post(()->{
+            boolean saved=false;
+            try { save(image); saved=true; } catch(Exception failure) { /* allow retry */ }
+            boolean success=saved;
+            runOnUiThread(()->{
+                if(destroyed) return;
+                pendingSave=!success;
+                status.setText(success?"Foto salva em Galeria → CosmoCam.":"Falha ao salvar. Toque em Salvar foto para tentar novamente.");
+                saveButton.setVisibility(success?View.GONE:View.VISIBLE);
+                saveButton.setEnabled(!success);
+                capture.setEnabled(true);
+            });
+        });
+    }
+
+    private void openGallery(){
+        worker.post(()->{
+            java.util.ArrayList<Uri> uris=new java.util.ArrayList<>();
+            java.util.ArrayList<String> titles=new java.util.ArrayList<>();
+            Uri images=MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+            try(Cursor rows=getContentResolver().query(images,
+                    new String[]{"_id","_display_name"},"relative_path=? AND is_pending=0",
+                    new String[]{"Pictures/CosmoCam/"},"date_added DESC")){
+                if(rows!=null) while(rows.moveToNext()){
+                    uris.add(android.content.ContentUris.withAppendedId(images,rows.getLong(0)));
+                    titles.add(rows.getString(1));
+                }
+            } catch(Exception failure) { /* report empty gallery or open system viewer */ }
+            runOnUiThread(()->{
+                if(destroyed||!resumed) return;
+                android.app.AlertDialog.Builder dialog=new android.app.AlertDialog.Builder(this).setTitle("Galeria CosmoCam");
+                if(titles.isEmpty()) dialog.setMessage("As fotos que você salvar no CosmoCam aparecem aqui.");
+                else dialog.setItems(titles.toArray(new String[0]),(choice,index)->{
+                    Uri image=uris.get(index);
+                    Intent view=new Intent(Intent.ACTION_VIEW).setDataAndType(image,"image/jpeg")
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    try { startActivity(view); }
+                    catch(android.content.ActivityNotFoundException unavailable){
+                        ImageView photo=new ImageView(this);
+                        photo.setAdjustViewBounds(true);
+                        photo.setImageURI(image);
+                        new android.app.AlertDialog.Builder(this).setView(photo).setPositiveButton("Fechar",null).show();
+                    }
+                });
+                dialog.setNeutralButton("Galeria do celular",(ignored,button)->{
+                    try { startActivity(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")); }
+                    catch(android.content.ActivityNotFoundException unavailable) {
+                        Toast.makeText(this,"Galeria do sistema indisponível.",Toast.LENGTH_SHORT).show();
+                    }
+                }).setPositiveButton("Fechar",null).show();
+            });
         });
     }
 
@@ -392,6 +604,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         runOnUiThread(() -> {
             if (destroyed||!resumed) return;
             if (resultView.getVisibility()!=View.VISIBLE) status.setText(message);
+            if (ready) cameraReady=true;
             if (resultView.getVisibility()!=View.VISIBLE) capture.setEnabled(ready);
         });
     }
