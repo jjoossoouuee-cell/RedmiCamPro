@@ -1,4 +1,12 @@
-plugins { id 'com.android.application' }
-android { namespace 'com.redmicam.pro'; compileSdk 35
- defaultConfig { applicationId 'com.redmicam.pro'; minSdk 26; targetSdk 28; versionCode 30; versionName '3.0' }
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+    namespace 'br.com.cosmocamera'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'br.com.cosmocamera'
+        minSdk 30
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
 }
