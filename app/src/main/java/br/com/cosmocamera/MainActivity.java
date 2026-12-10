@@ -37,7 +37,7 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     private static final int BACKGROUND=0xff080e1c, PANEL=0xff17243a, ACCENT=0xffc7eaff;
     private TextureView preview;
     private ImageView resultView;
-    private Button capture, saveButton, gallery, focusButton, exposureButton, framesButton;
+    private Button capture, saveButton, gallery, focusButton, exposureButton, framesButton, quickSkyButton;
     private ProgressBar progress;
     private SeekBar zoomSlider;
     private Button zoomValue;
@@ -137,7 +137,16 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
         status=label("Aponte a câmera e mantenha o celular firme.",14);
         status.setTextColor(0xffcbd9ef);
         status.setPadding(dp(3),dp(7),dp(3),dp(7));
-        layout.addView(status);
+        LinearLayout statusRow=new LinearLayout(this);
+        statusRow.setGravity(Gravity.CENTER_VERTICAL);
+        statusRow.addView(status,new LinearLayout.LayoutParams(0,-2,1));
+        quickSkyButton=button("Céu rápido",false);
+        quickSkyButton.setContentDescription("Preparar captura rápida do céu");
+        quickSkyButton.setOnClickListener(v->prepareQuickSky());
+        LinearLayout.LayoutParams quickParams=new LinearLayout.LayoutParams(-2,dp(44));
+        quickParams.leftMargin=dp(8);
+        statusRow.addView(quickSkyButton,quickParams);
+        layout.addView(statusRow);
         progress=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         progress.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
         progress.setVisibility(View.GONE);
@@ -272,9 +281,25 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
     }
 
     private void setControlsEnabled(boolean enabled) {
-        for(Button control:new Button[]{focusButton,exposureButton,framesButton}) control.setEnabled(enabled);
+        for(Button control:new Button[]{focusButton,exposureButton,framesButton,quickSkyButton}) control.setEnabled(enabled);
         zoomSlider.setEnabled(enabled&&maxZoomSteps>0);
         zoomValue.setEnabled(enabled&&maxZoomSteps>0);
+    }
+
+    private void prepareQuickSky(){
+        if(!cameraReady||!capture.isEnabled()||resultView.getVisibility()==View.VISIBLE) return;
+        skyFocus=true;
+        selectedExposure=0;
+        frameCount=12;
+        zoomSteps=0;
+        updateZoomLabel();
+        updateSetting(focusButton,"Foco","Céu");
+        updateSetting(exposureButton,"Exposição","Automática");
+        updateSetting(framesButton,"Quadros","12 fotos");
+        status.setText(supportsInfinityFocus()?"1× · 12 fotos · espera de 2 s"
+                :"1× · 12 fotos · 2 s · foco fixo indisponível");
+        worker.removeCallbacks(refreshZoom);
+        worker.post(refreshZoom);
     }
 
     private boolean canAdjustZoom(){
@@ -387,16 +412,23 @@ public final class MainActivity extends Activity implements TextureView.SurfaceT
             }).setNegativeButton("Fechar",null).show();
     }
 
+    private boolean supportsInfinityFocus(){
+        CameraCharacteristics camera=characteristics;
+        if(camera==null) return false;
+        Float distance=camera.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);
+        int[] modes=camera.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);
+        if(distance==null||distance<=0||modes==null) return false;
+        for(int mode:modes) if(mode==CaptureRequest.CONTROL_AF_MODE_OFF) return true;
+        return false;
+    }
+
     private void applyFocus(CaptureRequest.Builder request) {
-        Float distance=characteristics.get(CameraCharacteristics.LENS_INFO_MINIMUM_FOCUS_DISTANCE);
         int[] modes=characteristics.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES);
         if(modes==null) return;
-        if(skyFocus&&distance!=null&&distance>0) for(int mode:modes) {
-            if(mode==CaptureRequest.CONTROL_AF_MODE_OFF) {
-                request.set(CaptureRequest.CONTROL_AF_MODE,mode);
-                request.set(CaptureRequest.LENS_FOCUS_DISTANCE,0f);
-                return;
-            }
+        if(skyFocus&&supportsInfinityFocus()) {
+            request.set(CaptureRequest.CONTROL_AF_MODE,CaptureRequest.CONTROL_AF_MODE_OFF);
+            request.set(CaptureRequest.LENS_FOCUS_DISTANCE,0f);
+            return;
         }
         for(int mode:modes) if(mode==CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE) {
             request.set(CaptureRequest.CONTROL_AF_MODE,mode);
